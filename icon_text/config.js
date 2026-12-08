@@ -16,5 +16,6 @@ window.BRAND_CONFIG = {
 // Small sound effects — add new ones here as they come up, referenced by key
 // from index.html via _playSound('key') rather than hardcoding file paths inline.
 window.SOUNDS = {
-  targetMet: './sound/target_done.mp3'
+  // targetMet ('./sound/target_done.mp3', workout goal reached) — removed 2026-12-08, file kept.
+  timerDone: './sound/timer_done.mp3'   // rest timer reached 00:00
 };

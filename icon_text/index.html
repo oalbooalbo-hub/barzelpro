@@ -172,7 +172,9 @@ if ('serviceWorker' in navigator) {
 :root[data-theme="light"] [fill="#383838"]{fill:#c7cbd0;}
 :root[data-theme="light"] [fill="#aaaaaa"]{fill:#b3b8bf;}
 /* Tinted dark surfaces (Great Job uses --home-bg): save-transition cover, coach card, reps popup. */
-:root{--save-cover-bg:radial-gradient(ellipse at top, #263437, #15161B);--coach-card-bg:linear-gradient(180deg,#1E2228,#121518);--reps-popup-bg:#1a1a2e;}
+/* --timer-run: the running rest timer's yellow (countdown digits) — every "timer is
+   running" blink (float-bar dot, card chevron, timer button) uses it too. */
+:root{--timer-run:#ffcc00;--save-cover-bg:radial-gradient(ellipse at top, #263437, #15161B);--coach-card-bg:linear-gradient(180deg,#1E2228,#121518);--reps-popup-bg:#1a1a2e;}
 :root[data-theme="light"]{--save-cover-bg:radial-gradient(ellipse at top, #ffffff, #e4e7eb);--coach-card-bg:linear-gradient(180deg,#ffffff,#eef0f3);--reps-popup-bg:#ffffff;}
 /* Muscle-name labels' glow (dark behind colored text on black; none needed on light). */
 :root{--label-glow:#000;}
@@ -584,7 +586,7 @@ body.desktop-mode .pages-wrap {
 /* ── UNIFIED CHEVRON (same everywhere) ─────────── */
 .btn-chevron,.hcard-chevron{background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--muted);width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;transition:all .25s;font-size:15px;line-height:1;}
 .btn-chevron:hover,.hcard-chevron:hover{border-color:var(--accent);color:var(--accent);}
-.btn-chevron{transform:rotate(180deg);}.btn-chevron.open,.hcard-chevron.open{border-color:var(--border);color:var(--muted);transform:rotate(0deg);}.btn-chevron.timer-active{color:#7ec8e3;border-color:#7ec8e3;animation:chevBlink 1s ease-in-out infinite;}@keyframes chevBlink{0%,100%{opacity:1;color:#7ec8e3;border-color:#7ec8e3;}50%{opacity:.25;color:#7ec8e3;border-color:#7ec8e3;}}
+.btn-chevron{transform:rotate(180deg);}.btn-chevron.open,.hcard-chevron.open{border-color:var(--border);color:var(--muted);transform:rotate(0deg);}.btn-chevron.timer-active{color:var(--timer-run);border-color:var(--timer-run);animation:chevBlink 1s ease-in-out infinite;}@keyframes chevBlink{0%,100%{opacity:1;color:var(--timer-run);border-color:var(--timer-run);}50%{opacity:.25;color:var(--timer-run);border-color:var(--timer-run);}}
 .btn-chevron.timer-done{color:#ff4444;border-color:#ff4444;animation:chevBlinkRed 2s ease-in-out infinite;}@keyframes chevBlinkRed{0%,100%{opacity:1;color:#ff4444;border-color:#ff4444;}50%{opacity:.2;color:#ff4444;border-color:#ff4444;}}
 .btn-chevron .chev{display:none;}/* arrow via transform, no extra span needed */
 #ex-float-bar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(min(430px,100%) - 32px);background:var(--surface);border:1px solid var(--border);border-radius:16px;display:none;gap:0;z-index:210 !important;box-shadow:0 8px 32px rgba(0,0,0,.5);overflow:hidden;}
@@ -597,7 +599,7 @@ body.desktop-mode .pages-wrap {
 #ex-float-bar button.active .ex-float-label{max-height:0;margin-top:0;opacity:0;}
 @keyframes timerDotBlink{0%,100%{opacity:1;}50%{opacity:0;}}
 .timer-float-dot{position:absolute;top:9px;right:4px;width:7px;height:7px;border-radius:50%;display:none;pointer-events:none;}
-.timer-float-dot.running{display:block;background:var(--accent);animation:timerDotBlink 1s ease-in-out infinite;}
+.timer-float-dot.running{display:block;background:var(--timer-run);animation:timerDotBlink 1s ease-in-out infinite;}
 .timer-float-dot.ended{display:block;background:#ff4747;animation:none;}
 #ex-float-bar button:hover,#ex-float-bar button.active{color:var(--accent);}
 #ex-float-bar button.green{color:#34d399;}
@@ -886,8 +888,8 @@ html.bodymap-mode #newExPhotoSection{display:none!important;}
 .btn-hist.no-data{border-color:var(--g22);color:var(--g33);}
 .btn-timer{background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px;font-weight:600;padding:6px 9px;cursor:pointer;transition:all .2s;flex-shrink:0;line-height:1.5;}
 .btn-timer:hover,.btn-timer.active{border-color:#7ec8e3;color:#7ec8e3;}
-.btn-timer.running{border-color:#7ec8e3;color:#7ec8e3;animation:timerIconBlink 1s ease-in-out infinite;}
-@keyframes timerIconBlink{0%,100%{opacity:1;color:#7ec8e3;border-color:#7ec8e3;}50%{opacity:.25;color:#7ec8e3;border-color:#7ec8e3;}}
+.btn-timer.running{border-color:var(--timer-run);color:var(--timer-run);animation:timerIconBlink 1s ease-in-out infinite;}
+@keyframes timerIconBlink{0%,100%{opacity:1;color:var(--timer-run);border-color:var(--timer-run);}50%{opacity:.25;color:var(--timer-run);border-color:var(--timer-run);}}
 /* Timer panel */
 .timer-panel{max-height:0;overflow:hidden;transition:max-height .3s ease;padding:0;margin:0;display:flex;justify-content:center;}
 .timer-panel.open{max-height:400px;padding:0;display:flex;justify-content:center;}
@@ -895,7 +897,7 @@ html.bodymap-mode #newExPhotoSection{display:none!important;}
 .timer-panel.open > div{opacity:1;transition:opacity .25s ease .6s;}
 .timer-display{font-family:'Bebas Neue';font-size:62px;letter-spacing:4px;text-align:center;color:var(--text);line-height:1;margin-bottom:8px;transition:color .3s;}
 .timer-display.done{color:var(--accent2);}
-.timer-display.running{color:#ffcc00;}
+.timer-display.running{color:var(--timer-run);}
 .timer-presets{display:flex;gap:5px;justify-content:center;margin-bottom:8px;}
 .timer-preset{background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--muted);font-family:'DM Sans';font-size:13px;font-weight:600;padding:8px 0;cursor:pointer;transition:all .2s;flex:1;text-align:center;white-space:normal;text-align:center;}
 .timer-preset:hover{border-color:#7ec8e3;color:#7ec8e3;}.timer-preset.active{border-color:#7ec8e3;color:#7ec8e3;background:rgba(126,200,227,.12);}
@@ -4355,15 +4357,20 @@ function _playSound(key) {
   try {
     // Primed on an earlier tap (see _primeSound) → reuse that element; it's
     // the only one iPhone lets play without a tap right now.
+    // If the primed element fails (e.g. its load errored, or the phone released
+    // it while idle), fall back to a fresh element — the plain path the goal
+    // sound always played through.
+    const fresh = () => { try { new Audio(src).play().catch(() => {}); } catch (e) {} };
     const primed = _primedAudio[key];
-    if (primed) {
+    if (primed && !primed.error) {
       primed.muted = false;
       primed.currentTime = 0;
-      primed.play().catch(() => {});
+      const p = primed.play();
+      if (p && p.catch) p.catch(() => { delete _primedAudio[key]; fresh(); });
       return;
     }
-    const audio = new Audio(src);
-    audio.play().catch(() => {});
+    if (primed) delete _primedAudio[key]; // errored → re-primed on the next start tap
+    fresh();
   } catch (e) {}
 }
 
@@ -4724,10 +4731,8 @@ function renderTodayWeekProgress(withAnim) {
         if (goalRing._animToken !== token) return;
         const lastSeg = segs.find(s => parseInt(s.dataset.idx, 10) === _lastIdx);
         if (lastSeg) { lastSeg.style.stroke = 'var(--accent)'; lastSeg.style.strokeOpacity = '1'; }
-        // All arcs are now highlighted — cue the sound here instead of at an
-        // arbitrary fixed delay from the start of the whole sequence, with a
-        // brief extra pause so it doesn't land right on the color change itself.
-        setTimeout(() => _playSound('targetMet'), 400);
+        // (No sound here anymore — the goal-reached "targetMet" sound was removed
+        // 2026-12-08; sound/target_done.mp3 is kept on disk if it's ever wanted back.)
         // Wait for the last arc's own color transition to fully finish before
         // starting to close the gaps, instead of running both at the same time.
         setTimeout(_phase2Gap, 400);
@@ -6978,6 +6983,9 @@ function setAddExerciseBtnStyle(isNew) {
 }
 
 function saveSession() {
+  // Runs after every set check / kg-reps edit / exercise finish — the Stats
+  // float button's "New" follows those changes.
+  try { _syncStatsNewBadge(); } catch (e) {}
   // Don't save session after workout has been confirmed saved
   if (window._sessionFinalized) return;
   // Snapshot current in-progress workout to localStorage
@@ -10506,11 +10514,80 @@ const _EX_STATS_MIN_SESSIONS = 3;
 // Counts saved WORKOUTS (not days) — 2 workouts on the same day count as 2,
 // matching "Complete this exercise in 3 workouts" (counting days kept users
 // who trained twice a day stuck on "1 of 3 done").
-function _exStatsSessionCount(exName) {
+function _exStatsSessionCount(exName, live) {
   const deletedIds = new Set((deletedWorkouts || []).map(dw => dw.id));
   return (workouts || []).filter(w => !w._draft && !w._template && !deletedIds.has(w.id)
-    && (w.exercises || []).some(e => e.name === exName && doneSets(e.sets || []).length)).length;
+    && (w.exercises || []).some(e => e.name === exName && doneSets(e.sets || []).length)).length
+    + (live ? 1 : 0);
 }
+
+// Active workout → exercise → STAT: today's still-unsaved session of the open
+// exercise, as a pseudo-workout ({date, name, exercises:[{name, sets}], _live})
+// that the STAT pages add on top of saved history, marked TODAY. Never written
+// anywhere — it's rebuilt from the card on each STAT open, so a discarded workout
+// leaves nothing behind, and once the workout is saved the real (unlabelled)
+// entry takes its place. Only once the exercise is complete: SAVE & DONE
+// (.completed) or every counted (non-ignored/non-warmup) set checked.
+function _exStatsLiveSession(exName) {
+  if (document.getElementById('ex-detail-photo-wrap')?.dataset.ctx !== 'session') return null;
+  const card = window._exDetailCardId && document.getElementById(window._exDetailCardId);
+  const r = _exLiveSetsOfCard(card);
+  if (!r) return null;
+  const name = document.getElementById('workoutName')?.value.trim() || 'Unnamed Workout';
+  return { date: Date.now(), name, exercises: [{ name: exName, sets: r.sets }], _live: true, _key: card.dataset.exname || exName, _sig: r.sig };
+}
+window._exStatsLiveSession = _exStatsLiveSession;
+
+// The card's sets (saved-workout format) + a signature of its done sets, or null
+// while the exercise isn't complete yet (see _exStatsLiveSession).
+function _exLiveSetsOfCard(card) {
+  if (!card) return null;
+  const sets = [...card.querySelectorAll('.set-row')].map(row => {
+    const inp = row.querySelectorAll('.set-input');
+    const rs = row.querySelector('.reps-spin-val');
+    const reps = rs ? (parseInt(rs.dataset.reps) || 0) : (parseInt(inp[1]?.value) || 0);
+    return { kg: parseFloat(inp[0]?.value) || 0, reps, done: !!row.querySelector('.set-done-btn.done'), ignored: row.dataset.ignored === '1', setType: row.dataset.setType || '', bwExtra: inp[0]?.dataset.bwExtra !== undefined ? parseFloat(inp[0].dataset.bwExtra) : null };
+  });
+  const counted = sets.filter(s => !s.ignored);
+  const allDone = counted.length > 0 && counted.every(s => s.done);
+  if (!card.classList.contains('completed') && !allDone) return null;
+  const ds = doneSets(sets);
+  if (!ds.length) return null;
+  return { sets, sig: JSON.stringify(ds.map(s => [s.kg, s.reps])) };
+}
+
+// ── Stats "New" badge (float bar) ──
+// Shown while the open exercise has a TODAY session in STAT the user hasn't
+// looked at yet. Seen = { exercise name: done-sets signature } for the current
+// workout (keyed by its session start), kept in storage so it survives an app
+// restart; editing the done sets changes the signature → "New" again. A new
+// workout has a new session start, so old entries just stop matching.
+function _statsSeenSessKey() { return _LS.get('ironlog_session_start') || ''; }
+function _statsSeenMap() {
+  try {
+    const o = JSON.parse(_LS.get('ironlog_stats_seen') || '{}');
+    return o.s === _statsSeenSessKey() ? (o.m || {}) : {};
+  } catch (e) { return {}; }
+}
+function _statsMarkSeen(key, sig) {
+  const m = _statsSeenMap();
+  m[key] = sig;
+  _LS.set('ironlog_stats_seen', JSON.stringify({ s: _statsSeenSessKey(), m }));
+}
+function _syncStatsNewBadge() {
+  const badge = document.getElementById('ex-float-stats-new-badge');
+  if (!badge) return;
+  const card = window._exFloatCardId && document.getElementById(window._exFloatCardId);
+  const r = _exLiveSetsOfCard(card);
+  const key = card?.dataset.exname || '';
+  const show = !!r && !document.querySelector('#ex-detail-stats-section:not(.closing)')
+    && _statsSeenMap()[key] !== r.sig;
+  const wasShown = badge.style.display !== 'none';
+  badge.style.display = show ? 'block' : 'none';
+  // Fade + scale in once, as it appears (not on every refresh while shown).
+  if (show && !wasShown) badge.animate?.([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1.3)' });
+}
+window._syncStatsNewBadge = _syncStatsNewBadge;
 function _exStatsFewEl(n) {
   const d = document.createElement('div');
   d.className = 'ex-stats-few';
@@ -10521,7 +10598,7 @@ function _exStatsFewEl(n) {
   return d;
 }
 
-function _buildExDetailStatsCarousel(exDef, exName, titleEl) {
+function _buildExDetailStatsCarousel(exDef, exName, titleEl, live) {
   const muscle = exDef?.muscle || 'Other';
   const mainColor = W2_MUSCLE_COLORS[muscle];
   const muscleColor = mainColor || '#aaa';
@@ -10534,7 +10611,12 @@ function _buildExDetailStatsCarousel(exDef, exName, titleEl) {
   // tab plots the same 1RM-estimate values on its Y axis, but the big scrub
   // value shows the actual set (e.g. "12.5kg × 13") instead of the estimate.
   const _chartRmSetMap = new Map();
-  workouts.filter(w => !w._draft).forEach(w => {
+  // live: today's unsaved session (_exStatsLiveSession) joins the saved history.
+  const _liveDayKey = live ? new Date(live.date).setHours(0, 0, 0, 0) : null;
+  const _liveVals = { wt: 0, rm: 0, vol: 0 };
+  const _statsSrc = workouts.filter(w => !w._draft);
+  if (live) _statsSrc.push(live);
+  _statsSrc.forEach(w => {
     w.exercises.filter(e => e.name === exName).forEach(e => {
       const ds = doneSets(e.sets);
       ds.forEach(s => {
@@ -10555,8 +10637,17 @@ function _buildExDetailStatsCarousel(exDef, exName, titleEl) {
         _chartRmSetMap.set(dayKey, { kg: _bestSet.kg, reps: _bestSet.reps, bwExtra: _bestSet.bwExtra != null ? _bestSet.bwExtra : null });
       }
       if (sessionVol > (_chartVolMap.get(dayKey) || 0)) _chartVolMap.set(dayKey, sessionVol);
+      if (w._live) { _liveVals.wt = Math.max(_liveVals.wt, wt); _liveVals.rm = Math.max(_liveVals.rm, rm1); _liveVals.vol = Math.max(_liveVals.vol, sessionVol); }
     });
   });
+  // Per metric: is today's chart point the live session's own value (and not an
+  // earlier saved workout from today that beat it)? Only then is it marked TODAY.
+  const _liveOnChart = live ? {
+    wt:  _liveVals.wt  > 0 && _liveVals.wt  >= (_chartWtMap.get(_liveDayKey)  || 0),
+    rm:  _liveVals.rm  > 0 && _liveVals.rm  >= (_chartRmMap.get(_liveDayKey)  || 0),
+    vol: _liveVals.vol > 0 && _liveVals.vol >= (_chartVolMap.get(_liveDayKey) || 0),
+  } : { wt: false, rm: false, vol: false };
+  const _accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#7CD9D7';
   // Total distinct sessions of this exercise, across all time (not range-filtered) —
   // gates the PROGRESS pane below, separately from the per-range "not enough data"
   // check inside _renderProgChart.
@@ -10824,7 +10915,7 @@ function _buildExDetailStatsCarousel(exDef, exName, titleEl) {
   const sessionsPane = document.createElement('div');
   sessionsPane.id = 'ex-detail-stats-sessions-pane';
   sessionsPane.style.cssText = 'display:none;height:100%;box-sizing:border-box;padding:6px 16px 8px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;';
-  sessionsPane.innerHTML = _exAllSessionsHtml(exName, true);
+  sessionsPane.innerHTML = _exAllSessionsHtml(exName, true, live);
   // Long-press select-to-delete, same as the Exercises tab's ALL SESSIONS:
   // select-all "ALL" circle on this stats title line; after a delete the
   // whole stats view rebuilds (fresh YOUR BEST/PROGRESS too) back on page 3.
@@ -10837,10 +10928,14 @@ function _buildExDetailStatsCarousel(exDef, exName, titleEl) {
     const {line} = _PC[_progMetric];
     const maxVal = Math.max(...pts.map(p => p.val));
     const maxIdx = pts.map(p => p.val).lastIndexOf(maxVal);
-    chart.data.datasets[0].pointRadius = pts.map((_, j) => j === idx ? 6 : j === maxIdx ? 4 : 2);
-    chart.data.datasets[0].pointBackgroundColor = pts.map((_, j) => j === idx ? '#fff' : j === maxIdx ? '#ff4444' : line);
+    // Today's unsaved session (pt.live): accent dot (white when selected, like any point).
+    chart.data.datasets[0].pointRadius = pts.map((p, j) => j === idx ? 6 : p.live ? 5 : j === maxIdx ? 4 : 2);
+    chart.data.datasets[0].pointBackgroundColor = pts.map((p, j) => j === idx ? '#fff' : p.live ? _accentHex : j === maxIdx ? '#ff4444' : line);
+    chart.data.datasets[0].pointBorderColor = pts.map((p, j) => p.live ? _accentHex : line);
+    chart.data.datasets[0].pointBorderWidth = pts.map(p => p.live ? 2 : 1);
     chart.update('none');
-    selectedDayEl.textContent = pts[idx]?.date || '';
+    selectedDayEl.textContent = pts[idx]?.live ? 'TODAY' : (pts[idx]?.date || '');
+    selectedDayEl.style.color = pts[idx]?.live ? 'var(--accent)' : 'var(--text)';
     selectedDayEl.style.display = pts[idx]?.date ? 'block' : 'none';
     if (pts[idx]) {
       const pt = pts[idx];
@@ -10861,7 +10956,7 @@ function _buildExDetailStatsCarousel(exDef, exName, titleEl) {
     const cutoff = Date.now() - ({'2W':14,'1M':30,'3M':91,'6M':182,'1Y':365}[_progRange]||91) * 86400000;
     const srcMap = {wt:_chartWtMap, rm:_chartRmMap, vol:_chartVolMap}[_progMetric];
     const _mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const pts = [...srcMap.entries()].filter(([k])=>k>=cutoff).sort((a,b)=>a[0]-b[0]).map(([k,v])=>{const _d=new Date(k);const _s=_progMetric==='rm'?_chartRmSetMap.get(k):null;const _bw=_progMetric==='wt'?(_chartWtBwMap.has(k)?_chartWtBwMap.get(k):null):(_s?_s.bwExtra:null);return{date:_d.getDate()+' '+_mo[_d.getMonth()]+' '+_d.getFullYear(),val:v,setKg:_s?_s.kg:null,setReps:_s?_s.reps:null,bwExtra:_bw};});
+    const pts = [...srcMap.entries()].filter(([k])=>k>=cutoff).sort((a,b)=>a[0]-b[0]).map(([k,v])=>{const _d=new Date(k);const _s=_progMetric==='rm'?_chartRmSetMap.get(k):null;const _bw=_progMetric==='wt'?(_chartWtBwMap.has(k)?_chartWtBwMap.get(k):null):(_s?_s.bwExtra:null);return{date:_d.getDate()+' '+_mo[_d.getMonth()]+' '+_d.getFullYear(),val:v,setKg:_s?_s.kg:null,setReps:_s?_s.reps:null,bwExtra:_bw,live:k===_liveDayKey&&_liveOnChart[_progMetric]};});
     if (progCanvas._chartInst) { progCanvas._chartInst.destroy(); progCanvas._chartInst = null; }
     const hasData = pts.length >= 2;
     progNoData.style.display = hasData ? 'none' : 'block';
@@ -11186,10 +11281,15 @@ function _toggleExDetailStats() {
   title.style.cssText = "font-family:'Bebas Neue';font-size:26px;letter-spacing:1px;text-align:center;padding:4px 10px 2px;";
   titleRow.appendChild(title);
   // Too few sessions → just the message (no title, pages, dots or period button).
-  const _statsSessions = _exStatsSessionCount(exName);
+  // Active workout: a completed exercise's unsaved session counts too (TODAY).
+  const _live = _exStatsLiveSession(exName);
+  // Opening STAT = the TODAY update has been seen → drop the float bar's "New".
+  if (_live) _statsMarkSeen(_live._key, _live._sig);
+  _syncStatsNewBadge();
+  const _statsSessions = _exStatsSessionCount(exName, _live);
   const { dots, panesContainer, periodWrap } = _statsSessions < _EX_STATS_MIN_SESSIONS
     ? { dots: document.createElement('div'), panesContainer: _exStatsFewEl(_statsSessions), periodWrap: document.createElement('div') }
-    : _buildExDetailStatsCarousel(exDef, exName, title);
+    : _buildExDetailStatsCarousel(exDef, exName, title, _live);
   periodWrap.style.position  = 'absolute';
   periodWrap.style.right     = '16px';
   periodWrap.style.top       = '50%';
@@ -11281,8 +11381,14 @@ window._toggleExDetailStats = _toggleExDetailStats;
 // withSelect: also emit the long-press select markup (.extab-sess-card with
 // data-key "workoutIdx|exerciseIdx" + a hidden .extab-sess-circle) so
 // _extabSessWire can drive select-to-delete on it.
-function _exAllSessionsHtml(exName, withSelect) {
+// live (optional): today's unsaved session (_exStatsLiveSession) — shown first,
+// accent-outlined with a TODAY label, and never selectable for delete.
+function _exAllSessionsHtml(exName, withSelect, live) {
   const sessions = [];
+  if (live) {
+    const le = live.exercises[0];
+    sessions.push({ date: live.date, name: live.name, sets: (le.sets || []).filter(s => !(s.ignored && !s.setType)), live: true });
+  }
   (workouts || []).forEach((w, wi) => {
     if (w._draft) return;
     (w.exercises || []).forEach((e, ei) => {
@@ -11291,7 +11397,7 @@ function _exAllSessionsHtml(exName, withSelect) {
     });
   });
   if (!sessions.length) return '<div style="text-align:center;padding:30px 0;font-family:\'DM Sans\';font-size:16px;font-weight:600;color:var(--gff);">No sessions yet</div>';
-  sessions.sort((a, b) => b.date - a.date);
+  sessions.sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0) || b.date - a.date);
   const TAG = { warmup: ['W', '#fbbf24'], drop: ['D', '#60a5fa'] };
   return sessions.map(s => {
     const chips = s.sets.map(st => {
@@ -11301,9 +11407,13 @@ function _exAllSessionsHtml(exName, withSelect) {
     }).join('<span style="color:var(--g33);margin:0 4px;">·</span>');
     const head = `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-family:'DM Sans';font-size:12px;font-weight:700;color:var(--g88);margin-bottom:6px;">
         <span dir="auto" style="flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.name}</span>
-        <span style="flex-shrink:0;white-space:nowrap;">${_dayMon(new Date(s.date))}</span>
+        ${s.live
+          ? `<span class="ex-stats-today-label" style="flex-shrink:0;white-space:nowrap;color:var(--accent);letter-spacing:.5px;">TODAY</span>`
+          : `<span style="flex-shrink:0;white-space:nowrap;">${_dayMon(new Date(s.date))}</span>`}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:4px;">${chips}</div>`;
+    // Not an .extab-sess-card: there's no saved session behind it to delete.
+    if (s.live) return `<div class="ex-stats-live-card" style="background:color-mix(in srgb, var(--accent) 10%, var(--g16));box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px;text-align:left;">${head}</div>`;
     return withSelect
       ? `<div class="extab-sess-card" data-key="${s.key}" style="display:flex;align-items:center;gap:10px;background:var(--g16);border-radius:10px;padding:10px 12px;margin-bottom:8px;text-align:left;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;">
           <div style="flex:1;min-width:0;">${head}</div>
@@ -17912,7 +18022,9 @@ function _refreshExPRSlots(id) {
     if (curDone.length > 0) {
       const curMx       = Math.max(0, ...curDone.map(s => s.kg));
       const curVolVal   = Math.max(...curDone.map(s => s.kg * (1 + s.reps / 30)));
-      const curVolKgReps = Math.round(curDone.reduce((a, s) => a + s.kg * s.reps, 0));
+      // Unrounded: the previous best (prevVolKgReps) isn't rounded, so rounding only this
+      // side turned a .5 tie (e.g. 12.5 kg sets: 1012.5 vs 1012.5 → 1013) into a fake VOL PR.
+      const curVolKgReps = curDone.reduce((a, s) => a + s.kg * s.reps, 0);
         // Only fall back to "treat every set as done" for genuinely old-format
       // data that predates the `done` field entirely (no set here has a
       // `done` key at all) — not for a modern exercise that was finished with
@@ -17934,9 +18046,12 @@ function _refreshExPRSlots(id) {
         if (vl > prevVol) prevVol = vl;
         if (vr > prevVolKgReps) prevVolKgReps = vr;
       });
-      if (curMx       > prevMx       && prevMx       > 0) hasWeightImp = true;
-      if (curVolVal   > prevVol      && prevVol      > 0) hasVolImp    = true;
-      if (curVolKgReps > prevVolKgReps && prevVolKgReps > 0) hasVolumeImp = true;
+      // Small tolerance so float noise in the sums (e.g. 0.1+0.2) can't make a tie look
+      // like an improvement.
+      const _PR_EPS = 1e-6;
+      if (curMx       > prevMx        + _PR_EPS && prevMx        > 0) hasWeightImp = true;
+      if (curVolVal   > prevVol       + _PR_EPS && prevVol       > 0) hasVolImp    = true;
+      if (curVolKgReps > prevVolKgReps + _PR_EPS && prevVolKgReps > 0) hasVolumeImp = true;
     }
   }
   card.dataset.prWeight = hasWeightImp ? '1' : '0';
@@ -18997,6 +19112,9 @@ function autoStartTimer(exId, clickedBtn) {
     window.exFloatAction('timer');
   }
 
+  // Unlock the 00:00 sound NOW, inside the set-check tap — startTimer's own
+  // _primeSound runs 350ms later, which iPhone no longer counts as a tap.
+  _primeSound('timerDone');
   // Start timer after panel opens and scrolls
   setTimeout(() => startTimer(exId), 350);
 }
@@ -33055,6 +33173,9 @@ function hideExFloatBar() {
   const block = document.getElementById('ex-float-bar-block');
   if (bar) bar.style.display = 'none';
   if (block) block.style.display = 'none';
+  // Reset, so "New" fades in again the next time the bar shows it.
+  const _newBadge = document.getElementById('ex-float-stats-new-badge');
+  if (_newBadge) _newBadge.style.display = 'none';
   _repositionChips(false);
 }
 
@@ -33087,6 +33208,7 @@ function _updateExFloatBar(cardId) {
   // doesn't re-add the active state while the section is on its way out.
   const floatStats = document.getElementById('ex-float-stats');
   if (floatStats) floatStats.classList.toggle('active', !!document.querySelector('#ex-detail-stats-section:not(.closing)'));
+  _syncStatsNewBadge();
 }
 
 function exFloatAction(action) {
@@ -39037,7 +39159,9 @@ function _updateKgDisplay(val, isBWMode) {
     <svg class="ex-float-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
     <span class="ex-float-label">Timer</span>
   </button>
-  <button id="ex-float-stats" onclick="exFloatAction('stats')" title="Stats">
+  <button id="ex-float-stats" onclick="exFloatAction('stats')" title="Stats" style="position:relative;">
+    <!-- "New": today's completed session was added to STAT and not viewed yet (_syncStatsNewBadge). Same style/spot as the Timer's "Auto". -->
+    <span id="ex-float-stats-new-badge" style="display:none;position:absolute;top:8px;right:3px;font-family:'DM Sans';font-size:10px;font-weight:800;color:var(--accent);line-height:1;pointer-events:none;">New</span>
     <svg class="ex-float-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="13" width="4" height="9"/><rect x="9" y="8" width="4" height="14"/><rect x="16" y="3" width="4" height="19"/></svg>
     <span class="ex-float-label">Stats</span>
   </button>

@@ -2,7 +2,7 @@
  * service-worker.js — BARZELPRO PWA Service Worker v2.5.0
  */
 
-const APP_VERSION   = 'v2.5.2d2';
+const APP_VERSION   = 'v2.5.9';
 const STATIC_CACHE  = `barzelpro-static-${APP_VERSION}`;
 const RUNTIME_CACHE = `barzelpro-runtime-${APP_VERSION}`;
 
@@ -25,6 +25,7 @@ const STATIC_ASSETS = [
   './images/welcome.webp',       // Home "Welcome" / "Welcome Back" background
   './fonts/heebo-hebrew.woff2',  // Hebrew font (Heebo) — all Hebrew text, offline too
   './fonts/logo/logo.woff2',     // Home title font (app name above "Welcome Back")
+  './sound/timer_done.mp3',      // Rest timer 00:00 sound (window.SOUNDS.timerDone) — offline too
 ];
 
 // The app's own workout photos (./images/workouts/, listed in list.json —
@@ -167,9 +168,62 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 5. Everything else (images, etc.) — cache-first
+  // 5. Audio/video (sound effects) — cached whole, served as byte ranges. See serveMedia.
+  if (request.destination === 'audio' || request.destination === 'video' ||
+      request.headers.has('range') || /\.(mp3|m4a|aac|wav|ogg)$/i.test(url.pathname)) {
+    event.respondWith(serveMedia(request));
+    return;
+  }
+
+  // 6. Everything else (images, etc.) — cache-first
   event.respondWith(cacheFirst(request));
 });
+
+/**
+ * Media for <audio>/new Audio(): the browser asks for byte ranges ("Range:
+ * bytes=0-"), so the generic cacheFirst got a 206 partial response from the
+ * network that the Cache API refuses to store — the sound was never cached and
+ * stayed silent with a weak/no connection; and iPhone won't play media answered
+ * with a plain 200 to a range request. So: cache the WHOLE file (fetched without
+ * Range, or precached on install) and answer every request with the asked-for
+ * slice as a proper 206.
+ */
+async function serveMedia(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  let res = await cache.match(request.url);
+  if (!res) {
+    try {
+      const full = await fetch(request.url, { credentials: 'same-origin' }); // no Range → full 200
+      if (full.status !== 200) return full;
+      await cache.put(request.url, full.clone()).catch(() => {});
+      res = full;
+    } catch (e) {
+      console.log('[SW] Media offline with no cached copy:', request.url);
+      return Response.error();
+    }
+  }
+  const range = request.headers.get('range');
+  if (!range) return res;
+  const buf = await res.arrayBuffer();
+  const size = buf.byteLength;
+  const m = /bytes=(\d*)-(\d*)/.exec(range);
+  let start = 0, end = size - 1;
+  if (m && m[1]) { start = +m[1]; if (m[2]) end = Math.min(+m[2], size - 1); }
+  else if (m && m[2]) { start = Math.max(0, size - +m[2]); } // "bytes=-N" = last N bytes
+  if (start >= size || start > end) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  }
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {
+      'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  });
+}
 
 // ── STRATEGIES ───────────────────────────────────────────────────────────────
 
