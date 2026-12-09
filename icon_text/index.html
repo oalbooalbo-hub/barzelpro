@@ -80,7 +80,7 @@ if ('serviceWorker' in navigator) {
   --text-label:#4b5563;--home-bg:linear-gradient(135deg,#ffffff,#e4e7eb);--circle-bg:#ffffff;--ring-track:#e6e8eb;
   --dot-off:rgba(0,0,0,0.18);--pr-unlit:#d5d8dd;--pr-unlit-num:#9aa1a9;--pr-empty-stroke:#b8bdc4;--accent:color-mix(in srgb, var(--accent-raw, #7CD9D7) 55%, #000) !important;color-scheme:light;}
 :root[data-theme="light"] input[type="date"]{color-scheme:light;}
-/* Light mode heatmap body (Home "Sets progress", Progress tab, exercise body map):
+/* Light mode heatmap body (Home "Muscles trained", Progress tab, exercise body map):
    untrained muscles / body light grey instead of near-black, white separators,
    lighter head. Trained muscles keep their red heat fills (no attribute match). */
 :root[data-theme="light"] .heatmap-diagram [fill="rgb(56,56,56)"],
@@ -699,6 +699,8 @@ body.desktop-mode .pages-wrap {
 /* Black pill behind the carousel dots, readable on the home photo. A pseudo-element
    so it adds no layout: the home column keeps its exact spacing. */
 #today-carousel-dots{position:relative;}
+/* Branding → Home carousel off: no dots (see _homeCarouselOn). */
+html.home-carousel-off #today-carousel-dots{display:none!important;}
 #today-carousel-dots::before{content:'';position:absolute;inset:-6px -10px;background:#000;border-radius:100px;z-index:-1;}
 #today-week-progress{overflow:visible!important;clip-path:inset(-100vh 0 0 0);}
 /* Home's background photo (images/welcome.webp): fills #today-start-screen, which
@@ -1561,6 +1563,9 @@ function applyBrandConfig(cfg, opts) {
   if (!opts?.keepCached && window._setProgressEnabled) window._setProgressEnabled(cfg.progressEnabled !== false);
   // Admin Panel → Branding → Video links: missing field = off (default).
   if (!opts?.keepCached && window._setVideoLinksEnabled) window._setVideoLinksEnabled(cfg.videoLinksEnabled === true);
+  // Admin Panel → Branding → Home carousel: missing field = on (default).
+  // Only cached here — Home picks it up on the next app launch.
+  if (!opts?.keepCached && window._setHomeCarouselEnabled) window._setHomeCarouselEnabled(cfg.homeCarouselEnabled !== false);
 }
 // This lives in a <script type="module"> block, which doesn't leak top-level
 // declarations to window the way classic scripts do — export it explicitly so
@@ -2070,7 +2075,7 @@ window._fbModuleReady = true;
         </div>
         <div id="today-carousel-slide-heatmap" style="width:33.3333%;flex-shrink:0;height:300px;position:relative;clip-path:inset(-10px 0 0 0);">
           <!-- Same page sub-title style as page 1's "New records". -->
-          <div style="position:absolute;top:-10px;left:0;right:0;text-align:center;font-family:'DM Sans';font-size:18px;font-weight:800;color:var(--text-strong);letter-spacing:.5px;text-transform:uppercase;line-height:1;pointer-events:none;">Sets progress</div>
+          <div style="position:absolute;top:-10px;left:0;right:0;text-align:center;font-family:'DM Sans';font-size:18px;font-weight:800;color:var(--text-strong);letter-spacing:.5px;text-transform:uppercase;line-height:1;pointer-events:none;">Muscles trained</div>
           <!-- This page's circle is the shared #today-circle-window below. -->
         </div>
         <div id="today-carousel-slide-ring" onclick="openStrengthTargetSheet()" style="width:33.3333%;flex-shrink:0;height:300px;cursor:pointer;position:relative;">
@@ -2490,6 +2495,21 @@ window._fbModuleReady = true;
     window._setVideoLinksEnabled = _setVideoLinksEnabled;
     window._syncVideoLinksFields = _syncVideoLinksFields;
     _syncVideoLinksFields();
+    // Admin Panel → Branding → "Home carousel" (super admin, brand-wide,
+    // brands/{id}.homeCarouselEnabled, default ON). Off = Home shows only its
+    // first (ALBO / Welcome) page: no dots, no swiping to the ring / Muscles
+    // trained / New records pages (still in Home → Progress). Read ONCE at app
+    // launch (window._homeCarouselOn, html.home-carousel-off); a change saved
+    // from the brand only updates the cache, so it takes effect next launch.
+    function _isHomeCarouselEnabled() {
+      try { return localStorage.getItem('bp_home_carousel') !== '0'; } catch (e) { return true; }
+    }
+    window._homeCarouselOn = _isHomeCarouselEnabled();
+    document.documentElement.classList.toggle('home-carousel-off', !window._homeCarouselOn);
+    function _setHomeCarouselEnabled(on) {
+      try { localStorage.setItem('bp_home_carousel', on ? '1' : '0'); } catch (e) {}
+    }
+    window._setHomeCarouselEnabled = _setHomeCarouselEnabled;
   </script>
   <button onclick="closeDataModal();openDataModal()" style="width:100%;background:transparent;border:none;border-radius:10px;color:var(--text-strong);font-family:'DM Sans';font-size:16px;font-weight:600;padding:14px 12px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:14px;">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-soft)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V21H3V8"/><path d="M1 3h22v5H1z"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
@@ -4842,7 +4862,7 @@ const TODAY_CAROUSEL_PAGES = 3;
 let TODAY_PRS_PAGE = 0, TODAY_HEATMAP_PAGE = 1, TODAY_RING_PAGE = 2;
 window._todayCarouselReady = true; // the lets above exist — safe to reorder
 
-// Order: normal = New records, Sets progress, Total Workouts. A week with
+// Order: normal = New records, Muscles trained, Total Workouts. A week with
 // workouts but no new records leads with what has data instead: Sets
 // progress, Total Workouts, New records. The slides (track) and their circle
 // panes (strip) are physically reordered, so every index-based bit (track /
@@ -4933,7 +4953,7 @@ function _todayHomePage() {
   return window._todayOnWelcome ? 0 : window._todayCarouselIdx + 1;
 }
 // Page to show when Home appears: right after a completed workout it's always
-// Sets progress (_todayWantSets, set in doSaveWorkout; cleared by the user's
+// Muscles trained (_todayWantSets, set in doSaveWorkout; cleared by the user's
 // own swipe / dot tap), otherwise the page Home was left on.
 function _todayHomeStartPage() {
   return window._todayWantSets ? TODAY_HEATMAP_PAGE + 1 : _todayHomePage();
@@ -4943,6 +4963,9 @@ function _todayHomeStartPage() {
 function _todayHomeGoTo(p, instant) {
   if (!instant) window._todayWantSets = false; // user swiped / tapped a dot
   p = Math.max(window._todaySkipWelcome ? 1 : 0, Math.min(TODAY_CAROUSEL_PAGES, p));
+  // Branding → Home carousel off: only the Welcome page, whatever was asked
+  // (swipe, dot, start page) — see _homeCarouselOn.
+  if (window._homeCarouselOn === false) p = 0;
   const box = document.getElementById('today-week-progress');
   window._todayOnWelcome = p === 0;
   if (box) {
@@ -5005,6 +5028,7 @@ function _todaySyncDots() {
 // puts them back. Run after the background prebuilds (app start / Home
 // re-render, incl. returning to the Home tab) and when the app comes back.
 function _todayCarouselWarmUp() {
+  if (window._homeCarouselOn === false) return; // carousel off: its pages are never shown
   if (window._todayWarmUpPending) { _scheduleTodayCarouselWarmUp(); return; } // a pane may have been rebuilt since
   if (window._todayCarouselIdx !== 0) return; // already swiped — nothing left to pre-draw
   const page = document.getElementById('page-log');
@@ -20162,7 +20186,7 @@ function doSaveWorkout() {
   // Back on Home after a completed workout (GOOD/GREAT JOB → CLOSE): exactly as
   // when the app is opened — the first (ALBO) page, with its dot (2026-11-18).
   // Previously the Welcome page was dropped for the session (_todaySkipWelcome)
-  // and Home jumped to Sets progress (_todayWantSets); both are now left off.
+  // and Home jumped to Muscles trained (_todayWantSets); both are now left off.
   window._todaySkipWelcome = false;
   window._todayWantSets = false;
   window._todayOnWelcome = true; // _todayHomeStartPage() → page 0
@@ -26614,6 +26638,20 @@ document.getElementById("installBtn").addEventListener("click", async () => {
         </button>
         <div id="adminVideoLinksSaveMsg" style="display:none;font-size:12px;font-weight:600;margin-top:8px;"></div>
       </div>
+      <!-- Home carousel: brand-wide on/off (default on), super admin only (shown
+           by switchAdminTab). Off = Home shows only its first page, no dots or
+           swiping. Users get it on their next app launch. Same switch. -->
+      <div id="adminHomeCarouselCard" style="display:none;background:var(--g14);border:1px solid var(--g2a);border-radius:12px;padding:16px;margin-top:12px;">
+        <div style="font-family:'Bebas Neue';font-size:14px;letter-spacing:1px;color:var(--g55);margin-bottom:6px;">HOME CAROUSEL</div>
+        <div style="font-size:12px;color:var(--g55);line-height:1.6;margin-bottom:10px;">Lets every user of this brand swipe the Home page to the weekly workouts, muscles trained and new records pages. Off: Home shows only its first page. Users see the change the next time they open the app.</div>
+        <button onclick="toggleAdminHomeCarousel()" style="width:100%;background:transparent;border:none;border-radius:10px;color:var(--gff);font-family:'DM Sans';font-size:16px;font-weight:600;padding:10px 0;cursor:pointer;text-align:left;display:flex;align-items:center;gap:14px;-webkit-tap-highlight-color:transparent;">
+          <span style="flex:1;">Home carousel</span>
+          <span id="adminHomeCarouselSwitch" style="width:44px;height:24px;border-radius:12px;background:var(--g33);position:relative;display:inline-block;flex-shrink:0;transition:background .2s;">
+            <span id="adminHomeCarouselKnob" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--gff);transition:transform .2s;"></span>
+          </span>
+        </button>
+        <div id="adminHomeCarouselSaveMsg" style="display:none;font-size:12px;font-weight:600;margin-top:8px;"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -27570,6 +27608,12 @@ function switchAdminTab(tab) {
     _updateAdminVideoLinksUI(window._brandConfig?.videoLinksEnabled === true);
     const vmsg = document.getElementById('adminVideoLinksSaveMsg');
     if (vmsg) vmsg.style.display = 'none';
+    // Home carousel: the super admin's decision only.
+    const hcCard = document.getElementById('adminHomeCarouselCard');
+    if (hcCard) hcCard.style.display = (typeof _isRealSuperAdmin === 'function' && _isRealSuperAdmin()) ? '' : 'none';
+    _updateAdminHomeCarouselUI(window._brandConfig?.homeCarouselEnabled !== false);
+    const hmsg = document.getElementById('adminHomeCarouselSaveMsg');
+    if (hmsg) hmsg.style.display = 'none';
   }
 }
 
@@ -27688,6 +27732,39 @@ function toggleAdminVideoLinks() {
   }).finally(() => { window._videoLinksSaving = false; });
 }
 window.toggleAdminVideoLinks = toggleAdminVideoLinks;
+
+// ── Admin Panel → Branding → Home carousel (super admin; brand-wide,
+// brands/{id}.homeCarouselEnabled, default on). Saving only updates the cached
+// value (applyBrandConfig → _setHomeCarouselEnabled): this phone and every
+// user's get it on their next app launch, never mid-session.
+function _updateAdminHomeCarouselUI(on) {
+  const track = document.getElementById('adminHomeCarouselSwitch');
+  const knob = document.getElementById('adminHomeCarouselKnob');
+  if (track) track.style.background = on ? 'var(--accent)' : 'var(--switch-off)';
+  if (knob) knob.style.transform = on ? 'translateX(20px)' : '';
+}
+function toggleAdminHomeCarousel() {
+  const msg = document.getElementById('adminHomeCarouselSaveMsg');
+  if (window._homeCarouselSaving) return;
+  if (typeof _isRealSuperAdmin !== 'function' || !_isRealSuperAdmin()) return;
+  if (!window._fbDb || !window._fbDoc || !window._fbSetDoc) {
+    if (msg) { msg.style.display = 'block'; msg.style.color = '#ff4747'; msg.textContent = 'Not connected — try again in a moment'; }
+    return;
+  }
+  const next = window._brandConfig?.homeCarouselEnabled === false; // off → on, on/unset → off
+  _updateAdminHomeCarouselUI(next); // flip right away; reverted below if the save fails
+  window._homeCarouselSaving = true;
+  const ref = window._fbDoc(window._fbDb, 'brands', window.BRAND_ID);
+  window._fbSetDoc(ref, { homeCarouselEnabled: next }, { merge: true }).then(() => {
+    window._brandConfig = { ...(window._brandConfig || {}), homeCarouselEnabled: next };
+    if (window._setHomeCarouselEnabled) window._setHomeCarouselEnabled(next);
+    if (msg) { msg.style.display = 'block'; msg.style.color = '#34d399'; msg.textContent = next ? 'Saved — the Home carousel is back on for all users (next app launch)' : 'Saved — Home shows only its first page for all users (next app launch)'; }
+  }).catch(e => {
+    _updateAdminHomeCarouselUI(!next);
+    if (msg) { msg.style.display = 'block'; msg.style.color = '#ff4747'; msg.textContent = 'Save failed: ' + e.message; }
+  }).finally(() => { window._homeCarouselSaving = false; });
+}
+window.toggleAdminHomeCarousel = toggleAdminHomeCarousel;
 
 function setAdminAccentDefault() {
   const def = '#47d1fa';
@@ -37308,6 +37385,8 @@ function _renderTodayWeekHeatmap() {
 // Called from renderTodayWeekProgress (every Home re-render): builds page 2's
 // diagram in the background, off the swipe's critical path.
 function _prebuildTodayWeekHeatmap() {
+  // Carousel off (branding): never shown on Home — Home → Progress builds it on demand.
+  if (window._homeCarouselOn === false) return;
   const run = () => {
     window._todayHeatmapPrebuildPending = false;
     // Already showing the heatmap page → a rebuilt (grey) diagram must reveal at once.
@@ -37533,6 +37612,8 @@ window._renderTodayWeekPRStars = _renderTodayWeekPRStars;
 // Called from renderTodayWeekProgress (every Home re-render): builds page 3
 // in the background, off the swipe's critical path.
 function _prebuildTodayWeekPRStars() {
+  // Carousel off (branding): never shown on Home — Home → Progress builds it on demand.
+  if (window._homeCarouselOn === false) return;
   const run = () => {
     window._todayPRStarsPrebuildPending = false;
     const _built = _buildTodayWeekPRStars();
@@ -37592,7 +37673,7 @@ function _animateTodayPRStars(mount) {
 // Four rows, view only. Each row's left image is a small copy of the Home
 // carousel circle for that stat (same ring, same inner picture), replaying the
 // carousel's own animation: ring fill (Total workouts), heatmap colours fading
-// in (Sets progress), PR pentagons lighting up (New records). "This month" has
+// in (Muscles trained), PR pentagons lighting up (New records). "This month" has
 // no carousel page — thin ring + 6 mini month bars rising (_homeStatsMonthBars).
 // Closed by its X (also Android back / iPhone edge swipe — the generic back
 // handler finds the X's closeHomeStats onclick).
@@ -37633,9 +37714,298 @@ function _homeStatsMonthBars(counts) {
     return `<div class="hs-mbar" data-h="${h}px" style="width:22px;height:${h}px;background:${col};border-radius:5px 5px 0 0;"></div>`;
   }).join('')}</div>`;
 }
+// "Muscles trained this week" enlarged view: one column per muscle group
+// (SETS_TARGET_PARTS) = this week's done sets ÷ that group's weekly target
+// (the same targets/sets the Home body map colours by). An exercise counts
+// toward every group its body-map regions belong to, like the map. Lowest %
+// first; 0% = grey stub; a full-height column = 100% (columns stop there, the
+// label shows the real %). No baseline / target lines. Bars start at 0 (.hs-mgbar, data-h) — grown by
+// _hsMuscleGroupsGrow.
+function _homeStatsMuscleGroups() {
+  const now = new Date();
+  const weekStart = new Date(now); weekStart.setDate(now.getDate() - now.getDay()); weekStart.setHours(0, 0, 0, 0);
+  const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 6); weekEnd.setHours(23, 59, 59, 999);
+  const deletedIds = new Set((deletedWorkouts || []).map(dw => dw.id));
+  const sets = {};
+  SETS_TARGET_PARTS.forEach(p => { sets[p] = 0; });
+  (workouts || []).forEach(w => {
+    if (w._draft || w._template || deletedIds.has(w.id)) return;
+    const d = new Date(w.date);
+    if (d < weekStart || d > weekEnd) return;
+    (w.exercises || []).forEach(e => {
+      const ds = doneSets(e.sets);
+      if (!ds.length) return;
+      const exDef = getAllExercises().find(x => x.name === e.name || x.label === e.name) || { muscle: e.muscle || 'Other', subMuscles: e.subMuscles || [] };
+      new Set(_resolveExRegionIds(exDef).map(id => _REGION_BODY_PART[id]).filter(Boolean))
+        .forEach(p => { if (p in sets) sets[p] += ds.length; });
+    });
+  });
+  const targets = _getSetsTargets();
+  return SETS_TARGET_PARTS
+    .map((p, i) => ({ part: p, i, pct: Math.round(sets[p] / (targets[p] || SETS_TARGET_DEFAULT) * 100) }))
+    .sort((a, b) => a.pct - b.pct || a.i - b.i);
+}
+function _hsMuscleGroupsHtml() {
+  const BAR_H = 64, TOP = 22, STUB = 4;
+  const groups = _homeStatsMuscleGroups();
+  const cols = groups.map(g => {
+    const zero = g.pct <= 0;
+    const col = zero ? 'rgba(255,255,255,.18)' : (W2_MUSCLE_COLORS[g.part] || 'var(--accent)');
+    const h = zero ? STUB : Math.max(STUB, Math.round(Math.min(g.pct, 100) / 100 * BAR_H));
+    return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+        <span style="font-family:'DM Sans';font-size:12px;font-weight:800;line-height:1;margin-bottom:4px;color:${zero ? 'rgba(255,255,255,.45)' : col};">${g.pct}%</span>
+        <div class="hs-mgbar" data-h="${h}px" style="width:100%;max-width:30px;height:0px;background:${col};border-radius:5px 5px 0 0;"></div>
+      </div>`;
+  }).join('');
+  const names = groups.map(g =>
+    // Short names, same as the Exercises tab's muscle pills (Shldr, Abs…).
+    `<span style="flex:1;min-width:0;text-align:center;font-family:'DM Sans';font-size:11px;font-weight:700;white-space:nowrap;color:${g.pct <= 0 ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.75)'};">${_EX_MUSCLE_LABELS[g.part] || g.part}</span>`).join('');
+  return `<div class="hs-mg-chart" style="width:100%;max-width:340px;margin-top:8px;">
+      <div style="position:relative;height:${TOP + BAR_H}px;display:flex;align-items:flex-end;gap:8px;">
+        ${cols}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:5px;">${names}</div>
+    </div>`;
+}
+function _hsMuscleGroupsGrow(root) {
+  (root || document).querySelectorAll('.hs-mgbar').forEach((b, i) => {
+    b.style.transition = `height .45s ease ${i * 0.05}s`;
+    b.style.height = b.dataset.h;
+  });
+}
+
+// ── Home → Progress: Volume / Time trained / Weekly streak rows ─────────────
+// Same pattern as the other rows: small circle picture + title + accent value
+// (+ an optional grey sub-line, .hs-sub); tap → a centred card with a chart,
+// like "Total workouts this month" (see HS_CARD_KINDS in _homeStatsZoom).
+// Weeks start Sunday, like the rest of Home. Same workouts as _homeStatsCounts.
+const HS_CARD_KINDS = ['month', 'vol', 'time', 'streak'];
+function _hsVolColor() { return (window.BP_COLORS && BP_COLORS.pr && BP_COLORS.pr.vol) || '#a78bfa'; }
+function _hsWeekStartOf(d) { const s = new Date(d); s.setDate(s.getDate() - s.getDay()); s.setHours(0, 0, 0, 0); return s; }
+function _hsRealWorkouts() {
+  const deletedIds = new Set((deletedWorkouts || []).map(dw => dw.id));
+  return (workouts || []).filter(w => !w._draft && !w._template && !deletedIds.has(w.id) && w.exercises && w.exercises.length > 0);
+}
+// Volume = kg × reps over done sets (warm-ups / ignored excluded), like VOL.
+function _hsWorkoutVolume(w) {
+  let v = 0;
+  (w.exercises || []).forEach(e => doneSets(e.sets).forEach(s => { v += (parseFloat(s.kg) || 0) * (parseInt(s.reps) || 0); }));
+  return v;
+}
+function _hsFmtKg(v) { return v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(v)); }
+function _hsFmtDuration(m) { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`; }
+// Week starts (local midnight Sunday), oldest first, ending with this week.
+function _hsWeeksBack(n) {
+  const cur = _hsWeekStartOf(new Date()), out = [];
+  for (let k = n - 1; k >= 0; k--) { const d = new Date(cur); d.setDate(cur.getDate() - 7 * k); out.push(d); }
+  return out;
+}
+function _hsVolumeData() {
+  const weeks = _hsWeeksBack(8), real = _hsRealWorkouts();
+  const vols = weeks.map(ws => {
+    const we = new Date(ws); we.setDate(ws.getDate() + 7);
+    return real.filter(w => { const d = new Date(w.date); return d >= ws && d < we; }).reduce((a, w) => a + _hsWorkoutVolume(w), 0);
+  });
+  const cur = vols[7], prev = vols[6];
+  return { weeks, vols, cur, prev, pct: prev > 0 ? Math.round((cur - prev) / prev * 100) : null };
+}
+function _hsDeltaHtml(pct) {
+  if (pct == null) return '';
+  const col = pct > 0 ? '#4caf50' : pct < 0 ? '#ff4444' : 'var(--g88)';
+  return `<span style="color:${col};font-weight:800;">${pct > 0 ? '↑ ' : pct < 0 ? '↓ ' : ''}${Math.abs(pct)}%</span> vs last week`;
+}
+// Minutes per weekday this week (durationMins, saved with every workout);
+// workouts without a duration (older / imported) are counted in `missing`.
+function _hsTimeData() {
+  const ws = _hsWeekStartOf(new Date()), we = new Date(ws); we.setDate(ws.getDate() + 7);
+  const days = [0, 0, 0, 0, 0, 0, 0];
+  let total = 0, n = 0, missing = 0;
+  _hsRealWorkouts().forEach(w => {
+    const d = new Date(w.date);
+    if (d < ws || d >= we) return;
+    const m = parseInt(w.durationMins) || 0;
+    if (m > 0) { days[d.getDay()] += m; total += m; n++; } else missing++;
+  });
+  return { days, total, avg: n ? Math.round(total / n) : 0, n, missing, today: new Date().getDay() };
+}
+// Streak = consecutive weeks reaching the weekly workout target (target 0 /
+// none → any workout counts), up to last week, + this week once it's reached
+// (a week still in progress never breaks it). best = longest run ever.
+function _hsStreakData() {
+  const target = workoutWeekTarget === 0 ? 0 : (workoutWeekTarget || _readWorkoutTarget() || 3);
+  const need = target || 1;
+  const counts = new Map();
+  _hsRealWorkouts().forEach(w => { const k = _hsWeekStartOf(new Date(w.date)).getTime(); counts.set(k, (counts.get(k) || 0) + 1); });
+  const hit = k => (counts.get(k) || 0) >= need;
+  const curStart = _hsWeekStartOf(new Date()), curK = curStart.getTime();
+  const curCount = counts.get(curK) || 0, curHit = curCount >= need;
+  let streak = 0;
+  const d = new Date(curStart); d.setDate(d.getDate() - 7);
+  while (hit(d.getTime())) { streak++; d.setDate(d.getDate() - 7); }
+  if (curHit) streak++;
+  let best = streak;
+  if (counts.size) {
+    const w = new Date(Math.min(...counts.keys()));
+    let run = 0;
+    while (w.getTime() <= curK) {
+      const k = w.getTime();
+      if (hit(k)) { run++; if (run > best) best = run; } else if (k !== curK) run = 0;
+      w.setDate(w.getDate() + 7);
+    }
+  }
+  const last12 = _hsWeeksBack(12).map(ws => {
+    const k = ws.getTime(), c = counts.get(k) || 0;
+    return { start: ws, cur: k === curK, hit: c >= need, frac: Math.min(1, c / need) };
+  });
+  return { target, streak, best, curCount, curHit, last12 };
+}
+const HS_FLAME_PATH = 'M12 2c.9 3.4-1.4 5.1-1.4 7.5 0 1.3.9 2.3 2.1 2.3 1.3 0 2.2-1 2.1-2.7 2.3 1.8 3.5 4.3 3.5 6.6A6.2 6.2 0 0 1 12 22a6.2 6.2 0 0 1-6.3-6.3C5.7 11.3 10 8.6 12 2z';
+function _hsWeeks(n) { return `${n} week${n === 1 ? '' : 's'}`; }
+// Row content per kind: value / sub-line HTML and the circle's 300×300 picture.
+function _hsRowContent(kind) {
+  if (kind === 'vol') {
+    const D = _hsVolumeData();
+    const max = Math.max(1, D.prev, D.cur), H = 120;
+    const bar = (v, col) => {
+      const h = v ? Math.max(14, Math.round(v / max * H)) : 6;
+      return `<div class="hs-mbar" data-h="${h}px" style="width:48px;height:${h}px;background:${v ? col : 'var(--g33)'};border-radius:6px 6px 0 0;"></div>`;
+    };
+    return {
+      value: `${_hsFmtKg(D.cur)} kg`,
+      sub: _hsDeltaHtml(D.pct),
+      inner: `<div style="display:flex;align-items:flex-end;gap:26px;height:${H}px;transform:translateY(6px);">${bar(D.prev, 'var(--g55)')}${bar(D.cur, _hsVolColor())}</div>`,
+    };
+  }
+  if (kind === 'time') {
+    const T = _hsTimeData();
+    return {
+      value: _hsFmtDuration(T.total),
+      sub: T.missing ? `${T.missing} workout${T.missing === 1 ? '' : 's'} without time` : '',
+      inner: `<div style="font-family:'Bebas Neue';font-size:116px;line-height:1;letter-spacing:2px;color:var(--text);transform:translateY(8px);">${Math.floor(T.total / 60)}:${String(T.total % 60).padStart(2, '0')}</div>`,
+    };
+  }
+  if (kind === 'streak') {
+    const S = _hsStreakData();
+    const col = S.streak ? 'var(--accent)' : 'var(--g55)';
+    return {
+      value: _hsWeeks(S.streak),
+      sub: S.target && !S.curHit ? `this week: ${S.curCount} of ${S.target}` : '',
+      inner: `<div style="display:flex;flex-direction:column;align-items:center;transform:translateY(4px);">
+          <svg width="62" height="62" viewBox="0 0 24 24" style="fill:${col};margin-bottom:-6px;"><path d="${HS_FLAME_PATH}"/></svg>
+          <span style="font-family:'Bebas Neue';font-size:120px;line-height:1;color:var(--text);">${S.streak}</span>
+        </div>`,
+    };
+  }
+  return null;
+}
+// After a weekly-target change: the streak row follows (value, sub, picture).
+function _hsRefreshRow(kind) {
+  const row = document.querySelector(`#home-stats-overlay .hs-row[data-kind="${kind}"]`);
+  const C = row && _hsRowContent(kind);
+  if (!C) return;
+  const v = row.querySelector('.hs-value'), s = row.querySelector('.hs-sub'), inn = row.querySelector('.hs-inner');
+  if (v) v.innerHTML = C.value;
+  if (s) { s.innerHTML = C.sub; s.style.display = C.sub ? '' : 'none'; }
+  if (inn) inn.innerHTML = C.inner;
+}
+// Card columns: items = { v, top, bottom, color, topColor?, bottomColor? }.
+// Bars start at 0 (.hs-cbar, data-h) — grown by _hsCardGrow.
+function _hsCardCols(items, H) {
+  const max = Math.max(1, ...items.map(it => it.v));
+  const cols = items.map(it => {
+    const h = it.v ? Math.max(6, Math.round(it.v / max * H)) : 4;
+    return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+        <span style="font-family:'DM Sans';font-size:10px;font-weight:700;line-height:1;margin-bottom:4px;white-space:nowrap;color:${it.topColor || 'var(--g88)'};">${it.top || '&nbsp;'}</span>
+        <div class="hs-cbar" data-h="${h}px" style="width:100%;max-width:28px;height:0px;background:${it.v ? it.color : 'var(--g33)'};border-radius:4px 4px 0 0;"></div>
+      </div>`;
+  }).join('');
+  const names = items.map(it => `<span style="flex:1;min-width:0;text-align:center;font-family:'DM Sans';font-size:10px;font-weight:700;white-space:nowrap;color:${it.bottomColor || 'var(--g88)'};">${it.bottom}</span>`).join('');
+  return `<div style="display:flex;align-items:flex-end;gap:6px;height:${H + 16}px;">${cols}</div>
+    <div style="display:flex;gap:6px;margin-top:6px;">${names}</div>`;
+}
+// Month brackets under a row of weekly columns/dots: one thin line per month
+// spanning that month's columns (a week = the month of its Sunday), the month
+// name centred under it; a small gap between neighbouring months' lines. A
+// grid with the same column count / gap / side padding as the row above, so
+// the lines sit exactly under their columns.
+function _hsMonthGroupsHtml(dates, gap, padX) {
+  const groups = [];
+  dates.forEach(d => {
+    const last = groups[groups.length - 1];
+    if (last && last.m === d.getMonth() && last.y === d.getFullYear()) last.n++;
+    else groups.push({ m: d.getMonth(), y: d.getFullYear(), n: 1 });
+  });
+  return `<div style="display:grid;grid-template-columns:repeat(${dates.length},minmax(0,1fr));column-gap:${gap}px;padding:0 ${padX}px;margin-top:6px;">${groups.map(g => `
+      <div style="grid-column:span ${g.n};display:flex;flex-direction:column;align-items:center;min-width:0;">
+        <div style="align-self:stretch;margin:0 3px;border-top:1px solid var(--g44);"></div>
+        <span style="font-family:'DM Sans';font-size:10px;font-weight:700;color:var(--g66);white-space:nowrap;margin-top:3px;">${_MON3[g.m]}</span>
+      </div>`).join('')}</div>`;
+}
+const HS_CARD_TITLE = t => `<div class="chart-title" style="text-align:center;margin-bottom:8px;font-weight:600;-webkit-text-stroke:0;">${t}</div>`;
+function _hsCardHtml(kind) {
+  if (kind === 'vol') {
+    const D = _hsVolumeData(), vc = _hsVolColor();
+    // X axis: each week's start day (Sunday) under its column, then the month
+    // brackets (_hsMonthGroupsHtml) — full "17 Nov" labels didn't fit 8
+    // columns. This week's day number is purple, like its column.
+    const items = D.weeks.map((ws, i) => {
+      const cur = i === D.weeks.length - 1;
+      return { v: D.vols[i], top: D.vols[i] ? _hsFmtKg(D.vols[i]) : '', bottom: String(ws.getDate()),
+        color: cur ? vc : 'var(--g55)', topColor: cur ? vc : '', bottomColor: cur ? vc : '' };
+    });
+    return `${HS_CARD_TITLE('VOLUME PER WEEK')}
+      <div style="text-align:center;font-family:'DM Sans';font-size:28px;font-weight:800;color:${vc};line-height:1.1;">${_hsFmtKg(D.cur)} kg</div>
+      <div style="text-align:center;font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);min-height:18px;margin:4px 0 14px;">${_hsDeltaHtml(D.pct)}</div>
+      ${_hsCardCols(items, 110)}
+      ${_hsMonthGroupsHtml(D.weeks, 6, 0)}`;
+  }
+  if (kind === 'time') {
+    const T = _hsTimeData();
+    const L = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const items = T.days.map((m, i) => ({ v: m, top: m ? String(m) : '', bottom: L[i], color: 'var(--accent)',
+      bottomColor: i === T.today ? 'var(--text)' : '' }));
+    const foot = T.n ? `avg ${T.avg} min per workout` : 'No timed workouts this week yet';
+    return `${HS_CARD_TITLE('TIME THIS WEEK')}
+      <div style="text-align:center;font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);line-height:1.1;margin-bottom:14px;">${_hsFmtDuration(T.total)}</div>
+      ${_hsCardCols(items, 110)}
+      <div style="text-align:center;font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);margin-top:14px;">${foot}</div>
+      ${T.missing ? `<div style="text-align:center;font-family:'DM Sans';font-size:12px;font-weight:600;color:var(--g66);margin-top:4px;">${T.missing} workout${T.missing === 1 ? '' : 's'} without time</div>` : ''}`;
+  }
+  if (kind === 'streak') {
+    const S = _hsStreakData();
+    const C = 2 * Math.PI * 8;
+    const dots = S.last12.map(w => {
+      if (w.cur && !w.hit) {
+        // This week, in progress: grey ring + accent arc filling toward the target.
+        return `<svg width="20" height="20" viewBox="0 0 20 20" style="flex-shrink:0;"><circle cx="10" cy="10" r="8" fill="none" stroke-width="3" style="stroke:var(--g33)"/>
+          <circle class="hs-carc" data-off="${(C * (1 - w.frac)).toFixed(2)}" cx="10" cy="10" r="8" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${C.toFixed(2)}" transform="rotate(-90 10 10)" style="stroke:var(--accent)"/></svg>`;
+      }
+      return `<div class="hs-cdot" style="width:20px;height:20px;border-radius:50%;box-sizing:border-box;flex-shrink:0;transform:scale(0);${w.hit ? 'background:var(--accent);' : 'border:2px solid var(--g44);'}"></div>`;
+    }).join('');
+    const col = S.streak ? 'var(--accent)' : 'var(--g55)';
+    return `${HS_CARD_TITLE('WEEKLY STREAK')}
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;">
+        <svg width="34" height="34" viewBox="0 0 24 24" style="fill:${col};"><path d="${HS_FLAME_PATH}"/></svg>
+        <span style="font-family:'Bebas Neue';font-size:64px;line-height:1;color:var(--text);">${S.streak}</span>
+        <span style="font-family:'DM Sans';font-size:16px;font-weight:700;color:var(--g88);margin-top:14px;">week${S.streak === 1 ? '' : 's'}</span>
+      </div>
+      <div style="text-align:center;font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);margin:2px 0 16px;">Best: ${_hsWeeks(S.best)}</div>
+      <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));justify-items:center;align-items:center;padding:0 4px;">${dots}</div>
+      ${_hsMonthGroupsHtml(S.last12.map(w => w.start), 0, 4)}
+      <div style="text-align:center;font-family:'DM Sans';font-size:12px;font-weight:600;color:var(--g66);margin-top:14px;">${S.target ? `Target: ${S.target} workout${S.target === 1 ? '' : 's'} a week` : 'Any workout counts toward the week'}</div>`;
+  }
+  return '';
+}
+function _hsCardGrow(root) {
+  if (!root) return;
+  root.querySelectorAll('.hs-cbar').forEach((b, i) => { b.style.transition = `height .45s ease ${i * 0.04}s`; b.style.height = b.dataset.h; });
+  root.querySelectorAll('.hs-cdot').forEach((d, i) => { d.style.transition = `transform .3s cubic-bezier(.2,.8,.3,1.3) ${i * 0.04}s`; d.style.transform = 'scale(1)'; });
+  root.querySelectorAll('.hs-carc').forEach(a => { a.style.transition = 'stroke-dashoffset .6s ease .5s'; a.setAttribute('stroke-dashoffset', a.dataset.off); });
+}
+
 // The small circle: the carousel's 300×300 drawing, scaled down. `thick` =
 // the Total Workouts ring (track + accent arc filling to `frac`), otherwise
-// the thin solid accent ring of the New records / Sets progress pages.
+// the thin solid accent ring of the New records / Muscles trained pages.
 // `inner` = the 300×300 content inside the ring (clipped to its inner edge).
 function _homeStatsThumb(thick, frac, inner) {
   const s = HOME_STATS_THUMB / 300;
@@ -37692,6 +38062,8 @@ const HS_ZOOM_SHEET = { week: 'openStrengthTargetSheet()', sets: 'openSetsTarget
 function _homeStatsRefresh(kind) {
   const ov = document.getElementById('home-stats-overlay');
   if (!ov || ov._closing) return;
+  // The weekly streak depends on the weekly workout target.
+  if (kind === 'week') _hsRefreshRow('streak');
   const row = ov.querySelector(`.hs-row[data-kind="${kind}"]`);
   const oldThumb = row?.firstElementChild;
   if (!oldThumb) return;
@@ -37719,6 +38091,13 @@ function _homeStatsRefresh(kind) {
       big.replaceChildren(d);
       targets.push(big);
     }
+    // Muscles trained: the targets just changed → redraw its column chart too.
+    const oldChart = layer.querySelector('.hs-mg-chart');
+    if (kind === 'sets' && oldChart) {
+      oldChart.insertAdjacentHTML('afterend', _hsMuscleGroupsHtml());
+      oldChart.remove();
+      requestAnimationFrame(() => requestAnimationFrame(() => _hsMuscleGroupsGrow(layer)));
+    }
   }
   targets.forEach(t => _homeStatsResetAnim(t));
   requestAnimationFrame(() => requestAnimationFrame(() => targets.forEach(t => _homeStatsPlayAnim(t))));
@@ -37740,10 +38119,21 @@ function openHomeStats() {
   const prTotal = window._todayWeekPRTotal || 0;
   const rows = [
     { title: 'Total workouts this week', value: target ? `${c.week} of ${target}` : `${c.week}`, thumb: _homeStatsThumb(true, target ? c.week / target : 1, ''), kind: 'week' },
-    { title: 'Sets progress this week', value: `${c.sets} set${c.sets === 1 ? '' : 's'} done`, thumb: _homeStatsThumb(false, 0, ''), kind: 'sets' },
+    { title: 'Muscles trained this week', value: `${c.sets} set${c.sets === 1 ? '' : 's'} done`, thumb: _homeStatsThumb(false, 0, ''), kind: 'sets' },
+    { title: 'Volume this week', kind: 'vol' },
+    { title: 'Time trained this week', kind: 'time' },
     { title: 'New records this week', value: `${prTotal}`, thumb: _homeStatsThumb(false, 0, ''), kind: 'prs' },
+    { title: 'Weekly streak', kind: 'streak' },
     { title: 'Total workouts this month', value: `${c.month}`, thumb: _homeStatsThumb(false, 0, ''), kind: 'month' },
   ];
+  // Volume / Time / Streak: value, sub-line and picture from _hsRowContent.
+  const _hsNew = {};
+  rows.forEach(r => {
+    const C = _hsRowContent(r.kind);
+    if (!C) return;
+    _hsNew[r.kind] = C;
+    r.value = C.value; r.sub = C.sub; r.thumb = _homeStatsThumb(false, 0, '');
+  });
   const ov = document.createElement('div');
   ov.id = 'home-stats-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:1000;max-width:430px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);opacity:0;transform:translateY(24px);transition:opacity .25s ease,transform .25s ease;';
@@ -37761,6 +38151,7 @@ function openHomeStats() {
           <div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;">
             <span class="hs-title" style="font-family:'DM Sans';font-size:16px;font-weight:700;color:var(--text);">${r.title}</span>
             <span class="hs-value" style="font-family:'DM Sans';font-size:22px;font-weight:800;color:var(--accent);">${r.value}</span>
+            ${r.sub !== undefined ? `<span class="hs-sub" style="font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);margin-top:-2px;${r.sub ? '' : 'display:none;'}">${r.sub}</span>` : ''}
           </div>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent);flex-shrink:0;"><polyline points="9 6 15 12 9 18"/></svg>
         </div>`).join('')}
@@ -37770,6 +38161,7 @@ function openHomeStats() {
   // segments, OUT OF n). Month: just the count, like the no-target ring.
   _homeStatsFillInner(inner('week'), 'week');
   inner('month').innerHTML = _homeStatsMonthBars(c.last6);
+  Object.keys(_hsNew).forEach(k => { const el = inner(k); if (el) el.innerHTML = _hsNew[k].inner; });
   _homeStatsFillInner(inner('sets'), 'sets');
   const pr = _homeStatsClone(prMount);
   // + the same chevron the carousel's New records page now has (it sits
@@ -37874,7 +38266,8 @@ function _homeStatsZoom(row) {
   layer.className = 'hs-zoom';
   layer.setAttribute('onclick', 'closeHomeStatsZoom()');
   layer.style.cssText = 'position:absolute;inset:0;z-index:5;background:#000;opacity:0;transition:opacity .3s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;';
-  if (row.dataset.kind === 'month') {
+  if (HS_CARD_KINDS.includes(row.dataset.kind)) {
+    const _isMonth = row.dataset.kind === 'month';
     // The chart card, centred; taps inside it don't close (year arrows).
     layer.style.display = 'flex';
     layer.style.alignItems = 'center';
@@ -37883,11 +38276,15 @@ function _homeStatsZoom(row) {
     card.className = 'hs-zoom-card';
     card.setAttribute('onclick', 'event.stopPropagation()');
     card.style.cssText = `width:calc(100% - 32px);max-width:398px;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;cursor:default;transform-origin:center center;opacity:0;transition:transform .35s ${HOME_STATS_ZOOM_EASE},opacity .25s ease;will-change:transform;`;
-    card.innerHTML = `<div class="chart-title" style="text-align:center;margin-bottom:8px;font-weight:600;-webkit-text-stroke:0;">WORKOUTS PER MONTH</div><div class="hs-monthly"></div>`;
+    card.innerHTML = _isMonth
+      ? `<div class="chart-title" style="text-align:center;margin-bottom:8px;font-weight:600;-webkit-text-stroke:0;">WORKOUTS PER MONTH</div><div class="hs-monthly"></div>`
+      : _hsCardHtml(row.dataset.kind); // Volume / Time trained / Weekly streak
     layer.appendChild(card);
     ov.appendChild(layer);
-    window._hsMonthlyYear = new Date().getFullYear();
-    _hsMonthlyRender(card.querySelector('.hs-monthly'), true);
+    if (_isMonth) {
+      window._hsMonthlyYear = new Date().getFullYear();
+      _hsMonthlyRender(card.querySelector('.hs-monthly'), true);
+    }
     card.style.transition = 'none';
     card.style.transform = _homeStatsThumbStart(thumb, card);
     thumb.style.visibility = 'hidden';
@@ -37899,7 +38296,7 @@ function _homeStatsZoom(row) {
       card.style.opacity = '1';
       layer.style.opacity = '1';
       clearTimeout(window._homeStatsZoomT);
-      window._homeStatsZoomT = setTimeout(_hsMonthlyGrow, TODAY_CAROUSEL_COLOR_DELAY);
+      window._homeStatsZoomT = setTimeout(_isMonth ? _hsMonthlyGrow : () => _hsCardGrow(card), TODAY_CAROUSEL_COLOR_DELAY);
     });
     return;
   }
@@ -37927,7 +38324,14 @@ function _homeStatsZoom(row) {
   // Total workouts this week: no value line — the big ring already shows the
   // count and "OUT OF n".
   label.innerHTML = `<span style="font-family:'DM Sans';font-size:18px;font-weight:700;color:#fff;">${row.querySelector('.hs-title')?.textContent || ''}</span>
-    ${row.dataset.kind === 'week' ? '' : `<span style="font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);">${row.querySelector('.hs-value')?.textContent || ''}</span>`}`;
+    ${row.dataset.kind === 'week' ? '' : `<span style="font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);">${row.querySelector('.hs-value')?.textContent || ''}</span>`}
+    ${row.dataset.kind === 'sets' ? _hsMuscleGroupsHtml() : ''}`;
+  // Muscles trained: the column chart under the label needs ~120px more, so
+  // the circle and label sit 50px higher (fits a 667px-tall iPhone SE too).
+  if (row.dataset.kind === 'sets') {
+    big.style.marginTop = '-230px';
+    label.style.top = 'calc(50% + 86px)';
+  }
   layer.appendChild(big);
   layer.appendChild(label);
   ov.appendChild(layer);
@@ -37944,7 +38348,7 @@ function _homeStatsZoom(row) {
     layer.style.opacity = '1';
     label.style.opacity = '1'; label.style.transform = 'none';
     clearTimeout(window._homeStatsZoomT);
-    window._homeStatsZoomT = setTimeout(() => _homeStatsPlayAnim(big), TODAY_CAROUSEL_COLOR_DELAY);
+    window._homeStatsZoomT = setTimeout(() => { _homeStatsPlayAnim(big); _hsMuscleGroupsGrow(label); }, TODAY_CAROUSEL_COLOR_DELAY);
   });
 }
 // True when a tap on the enlarged circle's 300px box lands outside the drawn
