@@ -1365,6 +1365,15 @@ body.ex-tab-detail-open #ex-float-bar{display:none !important;}
 .hsv-slider::-moz-range-track{height:32px;border-radius:8px;background:inherit;}
 .hsv-slider::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--gff);border:3px solid #4a90d9;margin-top:3px;box-shadow:0 1px 4px rgba(0,0,0,.5);}
 .hsv-slider::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--gff);border:3px solid #4a90d9;box-shadow:0 1px 4px rgba(0,0,0,.5);}
+/* Home → Progress, "Total workouts this week" small row picture: the count
+   only — "OUT OF n" + its chevron are unreadable at thumbnail size. Scoped to
+   .hs-row, so the enlarged circle (a copy placed outside the row) keeps them.
+   The number re-centers, as it does on Home once the goal is met. */
+.hs-row .today-progress-target-row{display:none!important;}
+.hs-row .today-progress-center-outer{transform:none!important;}
+/* …and the count in the same style as the Weekly streak row's number
+   (_hsRowContent 'streak': Bebas Neue 120px in the 300px picture). */
+.hs-row .today-progress-count{font-family:'Bebas Neue'!important;font-size:120px!important;font-weight:400!important;line-height:1!important;color:var(--text)!important;}
 </style>
 <script src="config.js"></script>
 <!-- Body-part + PR colours (BP_COLORS) — edit colors.js to change them app-wide. -->
@@ -2129,13 +2138,13 @@ window._fbModuleReady = true;
                      chevron ≈53px below. translateY(-4px) (outer) sets that balance;
                      renderTodayWeekProgress drops it to 'none' once the goal is met
                      and the row under the number hides, so the number re-centers. -->
-                <div id="today-progress-center-outer" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translateY(-4px);">
+                <div id="today-progress-center-outer" class="today-progress-center-outer" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translateY(-4px);">
                   <div id="today-progress-center-inner" style="display:flex;flex-direction:column;align-items:center;gap:3.5px;">
-                    <span id="today-progress-count" style="font-family:'DM Sans';font-size:60px;font-weight:700;color:var(--text);line-height:1;">0</span>
+                    <span id="today-progress-count" class="today-progress-count" style="font-family:'DM Sans';font-size:60px;font-weight:700;color:var(--text);line-height:1;">0</span>
                     <!-- Down-chevron (--accent) directly below "OUT OF n". Absolutely
                          positioned so it adds no height to the centered group, and it
                          lives inside this row, so it hides with it once the goal is met. -->
-                    <span id="today-progress-target" style="position:relative;font-family:'DM Sans';font-size:18px;font-weight:500;color:var(--text-strong);letter-spacing:.3px;display:flex;align-items:center;justify-content:center;"><span id="today-progress-target-text">OUT OF 3</span><svg id="today-progress-target-chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;"><polyline points="6 9 12 15 18 9"/></svg></span>
+                    <span id="today-progress-target" class="today-progress-target-row" style="position:relative;font-family:'DM Sans';font-size:18px;font-weight:500;color:var(--text-strong);letter-spacing:.3px;display:flex;align-items:center;justify-content:center;"><span id="today-progress-target-text">OUT OF 3</span><svg id="today-progress-target-chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;"><polyline points="6 9 12 15 18 9"/></svg></span>
                   </div>
                 </div>
               </div>
@@ -8748,7 +8757,7 @@ function donePickMode() {
         // this exercise's last logged sets, or default to 8kg x 10 reps instead of
         // leaving the row blank when it has no history.
         const lastSets = getLastSets(ex.label || ex.name);
-        if (lastSets.length) lastSets.forEach(s => addSet(cardId, s.kg, s.reps));
+        if (lastSets.length) lastSets.forEach(s => addSet(cardId, s.kg, s.reps, false, s.bwExtra != null ? s.bwExtra : null));
         else addSet(cardId, 8, 10);
       }
       saveSession();
@@ -16132,7 +16141,7 @@ function addExerciseCard(ex, asDone=false, sessionData=null) {
     setTimeout(() => updateVolProgressBar(id), 120);
   } else if (hasHistory) {
     lastSets.forEach(s => {
-      addSet(id, s.kg, s.reps);
+      addSet(id, s.kg, s.reps, false, s.bwExtra != null ? s.bwExtra : null);
       if (s.ignored) {
         const rows = document.querySelectorAll(`#${id} .set-row`);
         const lastRow = rows[rows.length-1];
@@ -18153,7 +18162,7 @@ function toggleDone(id) {
       if (lastSets.length) {
         // Remove existing empty rows and re-add with last values
         setRows.forEach(r => r.remove());
-        lastSets.forEach(s => addSet(id, s.kg, s.reps));
+        lastSets.forEach(s => addSet(id, s.kg, s.reps, false, s.bwExtra != null ? s.bwExtra : null));
         setTimeout(() => updateVolProgressBar(id), 50);
       }
     }
@@ -18280,7 +18289,7 @@ function resetCardSets(exId) {
   tbody.querySelectorAll('.set-row, .kg-inline-editor-row').forEach(r => r.remove());
   setCounters[exId] = 0;
   defaults.forEach(s => {
-    addSet(exId, s.kg, s.reps);
+    addSet(exId, s.kg, s.reps, false, s.bwExtra != null ? s.bwExtra : null);
     if (s.ignored) {
       const rows = document.querySelectorAll(`#${exId} .set-row`);
       const lastRow = rows[rows.length - 1];
@@ -18724,6 +18733,9 @@ function _tryClearSetFillError() {
 function _applyBWDisplayToInput(input, extra, total, exId) {
   input.dataset.bwExtra = extra;
   input.dataset.bwTotal = total;
+  // The hidden input's .value is what gets saved as the set's kg (and drives
+  // MAX / BEST SET / VOL) — keep it equal to the resolved total.
+  if (parseFloat(total) > 0) input.value = total;
   const td = input.parentElement;
   input.style.cssText += ';position:absolute;opacity:0;pointer-events:none;width:0;height:0;';
   input.parentElement.style.position = 'relative';
@@ -18814,17 +18826,23 @@ function addSet(exId, defaultKg=null, defaultReps=null, defaultDone=false, defau
     
 `;
   tbody.appendChild(tr);
-  // Apply BW mode from previous set if inherited
+  // BW/BW+ sets in the active workout always resolve against the user's CURRENT
+  // body weight (Profile ↔ KG editor share _userBW). A set copied from an older
+  // session carries that session's total (e.g. 75 when BW is now 85) — using it
+  // as-is saved the stale number. Saved past workouts keep their own stored kg;
+  // only the set being logged now is recalculated. If _userBW never loaded,
+  // fall back to the stored total rather than 0.
+  const _resolveBWTotal = (extra, fallback) =>
+    (typeof _userBW !== 'undefined' && _userBW > 0) ? _userBW + (parseFloat(extra) || 0) : fallback;
   if (_inheritBWExtra !== null) {
+    // Apply BW mode from previous set if inherited
     const newInput = tr.querySelector('.set-input');
-    if (newInput) _applyBWDisplayToInput(newInput, _inheritBWExtra, _inheritBWTotal, exId);
+    if (newInput) _applyBWDisplayToInput(newInput, _inheritBWExtra, _resolveBWTotal(_inheritBWExtra, _inheritBWTotal), exId);
   } else if (defaultBwExtra !== null) {
-    // Restoring a saved set that was originally entered in BW/BW+ mode — show
-    // "BW"/"BW+X" instead of the resolved number, using the exact kg this set
-    // was saved with (not today's bodyweight): the label changes, but the
-    // underlying historical value driving volume/PR/chart math never does.
+    // A set originally entered in BW/BW+ mode (restored session, workout
+    // started from a past one, or prefilled from last time) — show "BW"/"BW+X".
     const newInput = tr.querySelector('.set-input');
-    if (newInput) _applyBWDisplayToInput(newInput, defaultBwExtra, defaultKg, exId);
+    if (newInput) _applyBWDisplayToInput(newInput, defaultBwExtra, _resolveBWTotal(defaultBwExtra, defaultKg), exId);
   }
   // Add inline KG editor row
   const editorTr = document.createElement('tr');
@@ -22314,8 +22332,13 @@ function exportData() {
     // Current data only — active app state, no deleted/hidden items
     const hiddenEx = JSON.parse(_LS.get('ironlog_hidden_ex') || '[]');
     const deletedTabNames = JSON.parse(_LS.get('ironlog_deleted_tab_names') || '[]');
+    const _dtnKeys = new Set(deletedTabNames.map(n => (n || '').trim().toLowerCase()));
     const activeWorkouts = workouts
-      .filter(w => !w._draft && !deletedWorkouts.some(d => d.id === w.id))
+      // No drafts, nothing in the recycle bin, and no Workouts-tab copy
+      // (_template) of a workout the user deleted from the Workouts tab —
+      // deleting a session re-creates such a copy even when the name is hidden.
+      .filter(w => !w._draft && !deletedWorkouts.some(d => d.id === w.id)
+        && !(w._template && _dtnKeys.has((w.name || '').trim().toLowerCase())))
       .map(w => ({
         ...w,
         exercises: (w.exercises||[]).map(e => ({ ...e, name: stripEmoji(e.name), label: stripEmoji(e.label||e.name) }))
@@ -22331,6 +22354,10 @@ function exportData() {
       customExercises: activeCustomEx,
       plannedWorkouts: (plannedWorkouts||[]).filter(p => !p._deleted),
       hiddenExercises: [],
+      // Workouts deleted from the Workouts tab. Their past sessions stay in
+      // History (and in this backup), so importData needs this list to keep
+      // them deleted instead of bringing them back to the Workouts tab.
+      deletedWorkoutNames: deletedTabNames,
       settings: {
         workoutWeekTarget: workoutWeekTarget,
         setsTargets: _getSetsTargets(),
@@ -22371,12 +22398,19 @@ function importData(input) {
         // index.html ~14128). Without this, a name deleted from the Workouts
         // tab at ANY point in the past stays hidden forever, even after
         // importing fresh sessions under that same name.
-        const importedNames = new Set(data.workouts.map(w => (w.name || '').trim().toLowerCase()).filter(Boolean));
-        if (importedNames.size) {
+        // …except names the backup itself records as deleted from the Workouts
+        // tab (data.deletedWorkoutNames): their sessions are only history, and
+        // they stay deleted after the restore.
+        const _bkDeleted = Array.isArray(data.deletedWorkoutNames) ? data.deletedWorkoutNames.filter(n => typeof n === 'string' && n.trim()) : [];
+        const _bkDeletedKeys = new Set(_bkDeleted.map(n => n.trim().toLowerCase()));
+        const importedNames = new Set(data.workouts.map(w => (w.name || '').trim().toLowerCase()).filter(k => k && !_bkDeletedKeys.has(k)));
+        if (importedNames.size || _bkDeleted.length) {
           let _dtn = JSON.parse(_LS.get('ironlog_deleted_tab_names') || '[]');
-          const _before = _dtn.length;
+          const _beforeJson = JSON.stringify(_dtn);
           _dtn = _dtn.filter(n => !importedNames.has(n.trim().toLowerCase()));
-          if (_dtn.length !== _before) _LS.set('ironlog_deleted_tab_names', JSON.stringify(_dtn));
+          const _dtnKeys = new Set(_dtn.map(n => n.trim().toLowerCase()));
+          _bkDeleted.forEach(n => { if (!_dtnKeys.has(n.trim().toLowerCase())) { _dtn.push(n); _dtnKeys.add(n.trim().toLowerCase()); } });
+          if (JSON.stringify(_dtn) !== _beforeJson) _LS.set('ironlog_deleted_tab_names', JSON.stringify(_dtn));
         }
         save();
       }
@@ -24006,7 +24040,7 @@ function onVolProgressScrub(idx) {
 // ── EXERCISE PROGRESS CHART ─────────────────────────────────
 const _EX_MUSCLE_COLORS = { ...BP_COLORS.muscles };
 const _EX_MUSCLES = ['Chest','Back','Legs','Shoulders','Arms','Core','Mix'];
-const _EX_MUSCLE_LABELS = { Chest:'Chest', Back:'Back', Legs:'Legs', Shoulders:'Shldr', Arms:'Arms', Core:'Abs', Mix:'Mix' };
+const _EX_MUSCLE_LABELS = { Chest:'Chest', Back:'Back', Legs:'Legs', Shoulders:'Shldr', Arms:'Arms', Core:'Core', Mix:'Mix' };
 
 function setExProgressMuscle(muscle) {
   exProgressMuscle = muscle;
@@ -24326,7 +24360,7 @@ function renderVolumeProgressChart() {
   if (_pillsAlways) {
     const _pm = ['Chest','Back','Legs','Shoulders','Arms','Core','Mix'];
     const _pc = { ...BP_COLORS.muscles };
-    const _pl = { Chest:'Chest', Back:'Back', Legs:'Legs', Shoulders:'Shldr', Arms:'Arms', Core:'Abs', Mix:'Mix' };
+    const _pl = { Chest:'Chest', Back:'Back', Legs:'Legs', Shoulders:'Shldr', Arms:'Arms', Core:'Core', Mix:'Mix' };
     _pillsAlways.innerHTML = _pm.map(m => `<div onclick="setVolProgressMuscle2('${m}')" style="flex:1;text-align:center;padding:8px 4px;cursor:pointer;font-family:'DM Sans';font-size:13px;font-weight:700;letter-spacing:0;color:${m===volProgressMuscle?_pc[m]:'var(--g44)'};border-bottom:2px solid ${m===volProgressMuscle?_pc[m]:'transparent'};transition:all .15s;">${_pl[m]}</div>`).join('');
   }
   if (!rawPts.length) {
@@ -31532,7 +31566,7 @@ function _renderCoachExercisesTab(el) {
   }
   const MUSCLE_ORDER = ['Chest','Back','Legs','Shoulders','Arms','Core','Mix'];
   const MUSCLE_COLORS = { ...BP_COLORS.muscles };
-  const MUSCLE_LABELS = { Chest:'Chest', Back:'Back', Legs:'Legs', Shoulders:'Shldr', Arms:'Arms', Core:'Abs', Mix:'Mix' };
+  const MUSCLE_LABELS = { Chest:'Chest', Back:'Back', Legs:'Legs', Shoulders:'Shldr', Arms:'Arms', Core:'Core', Mix:'Mix' };
   if (!window._exTabMuscle) window._exTabMuscle = MUSCLE_ORDER[0];
   const selected = window._exTabMuscle;
   const coachExes = (_coachExercises || []).filter(e => e.muscle === selected);
@@ -37218,6 +37252,11 @@ function _redHeatColor(t) {
 // instead of relative to the busiest area (Progress tab).
 const _REGION_BODY_PART = (() => {
   const m = {};
+  // Sub-muscles first: a region belongs to the group of the sub-muscle that
+  // actually uses it. Lats are drawn on 6 front-view "bf-obliques-*" paths that
+  // W2_BODY_IDS files under Core — by group list alone every Lats set (rows,
+  // pull-ups…) counted as Abs in "Muscles trained this week".
+  ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'].forEach(bp => (NEX_BODY_SUBMUSCLES[bp] || []).forEach(sm => (NEX_SUB_MUSCLE_IDS[sm] || []).forEach(id => { if (!m[id]) m[id] = bp; })));
   ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'].forEach(bp => (W2_BODY_IDS[bp] || []).forEach(id => { if (!m[id]) m[id] = bp; }));
   return m;
 })();
@@ -37742,7 +37781,7 @@ function _homeStatsMuscleGroups() {
   });
   const targets = _getSetsTargets();
   return SETS_TARGET_PARTS
-    .map((p, i) => ({ part: p, i, pct: Math.round(sets[p] / (targets[p] || SETS_TARGET_DEFAULT) * 100) }))
+    .map((p, i) => ({ part: p, i, sets: sets[p], pct: Math.round(sets[p] / (targets[p] || SETS_TARGET_DEFAULT) * 100) }))
     .sort((a, b) => a.pct - b.pct || a.i - b.i);
 }
 function _hsMuscleGroupsHtml() {
@@ -37793,6 +37832,9 @@ function _hsWorkoutVolume(w) {
   return v;
 }
 function _hsFmtKg(v) { return v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(v)); }
+// Full number + thousands separator ("11,700") for values followed by "kg" —
+// "11.7k kg" read as a double K. _hsFmtKg stays for the unit-less column tops.
+function _hsFmtKgFull(v) { return Math.round(v).toLocaleString('en-US'); }
 function _hsFmtDuration(m) { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`; }
 // Week starts (local midnight Sunday), oldest first, ending with this week.
 function _hsWeeksBack(n) {
@@ -37871,7 +37913,7 @@ function _hsRowContent(kind) {
       return `<div class="hs-mbar" data-h="${h}px" style="width:48px;height:${h}px;background:${v ? col : 'var(--g33)'};border-radius:6px 6px 0 0;"></div>`;
     };
     return {
-      value: `${_hsFmtKg(D.cur)} kg`,
+      value: `${_hsFmtKgFull(D.cur)} kg`,
       sub: _hsDeltaHtml(D.pct),
       inner: `<div style="display:flex;align-items:flex-end;gap:26px;height:${H}px;transform:translateY(6px);">${bar(D.prev, 'var(--g55)')}${bar(D.cur, _hsVolColor())}</div>`,
     };
@@ -37890,8 +37932,10 @@ function _hsRowContent(kind) {
     return {
       value: _hsWeeks(S.streak),
       sub: S.target && !S.curHit ? `this week: ${S.curCount} of ${S.target}` : '',
-      inner: `<div style="display:flex;flex-direction:column;align-items:center;transform:translateY(4px);">
-          <svg width="62" height="62" viewBox="0 0 24 24" style="fill:${col};margin-bottom:-6px;"><path d="${HS_FLAME_PATH}"/></svg>
+      // Flame left of the number, like the full WEEKLY STREAK card (34px flame
+      // : 64px number there → same ratio here at 120px, gap scaled too).
+      inner: `<div style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:11px;">
+          <svg width="64" height="64" viewBox="0 0 24 24" style="fill:${col};flex-shrink:0;"><path d="${HS_FLAME_PATH}"/></svg>
           <span style="font-family:'Bebas Neue';font-size:120px;line-height:1;color:var(--text);">${S.streak}</span>
         </div>`,
     };
@@ -37954,7 +37998,7 @@ function _hsCardHtml(kind) {
         color: cur ? vc : 'var(--g55)', topColor: cur ? vc : '', bottomColor: cur ? vc : '' };
     });
     return `${HS_CARD_TITLE('VOLUME PER WEEK')}
-      <div style="text-align:center;font-family:'DM Sans';font-size:28px;font-weight:800;color:${vc};line-height:1.1;">${_hsFmtKg(D.cur)} kg</div>
+      <div style="text-align:center;font-family:'DM Sans';font-size:28px;font-weight:800;color:${vc};line-height:1.1;">${_hsFmtKgFull(D.cur)} kg</div>
       <div style="text-align:center;font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);min-height:18px;margin:4px 0 14px;">${_hsDeltaHtml(D.pct)}</div>
       ${_hsCardCols(items, 110)}
       ${_hsMonthGroupsHtml(D.weeks, 6, 0)}`;
@@ -38119,7 +38163,10 @@ function openHomeStats() {
   const prTotal = window._todayWeekPRTotal || 0;
   const rows = [
     { title: 'Total workouts this week', value: target ? `${c.week} of ${target}` : `${c.week}`, thumb: _homeStatsThumb(true, target ? c.week / target : 1, ''), kind: 'week' },
-    { title: 'Muscles trained this week', value: `${c.sets} set${c.sets === 1 ? '' : 's'} done`, thumb: _homeStatsThumb(false, 0, ''), kind: 'sets' },
+    // "X muscle groups": groups (SETS_TARGET_PARTS) with ≥1 done set this week
+    // — counted from sets, not the rounded %, so 1 set against a big target
+    // still counts.
+    { title: 'Muscles trained this week', value: (() => { const n = _homeStatsMuscleGroups().filter(x => x.sets > 0).length; return `${n} muscle group${n === 1 ? '' : 's'}`; })(), thumb: _homeStatsThumb(false, 0, ''), kind: 'sets' },
     { title: 'Volume this week', kind: 'vol' },
     { title: 'Time trained this week', kind: 'time' },
     { title: 'New records this week', value: `${prTotal}`, thumb: _homeStatsThumb(false, 0, ''), kind: 'prs' },
