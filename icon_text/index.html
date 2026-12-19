@@ -1371,8 +1371,9 @@ body.ex-tab-detail-open #ex-float-bar{display:none !important;}
    The number re-centers, as it does on Home once the goal is met. */
 .hs-row .today-progress-target-row{display:none!important;}
 .hs-row .today-progress-center-outer{transform:none!important;}
-/* …and the count in the same style as the Weekly streak row's number
-   (_hsRowContent 'streak': Bebas Neue 120px in the 300px picture). */
+/* …and no count either: the small picture is just the goal ring (the count is
+   the row's value, "2 of 3"). The enlarged copy keeps the number. */
+.hs-row .today-progress-count{display:none!important;}
 /* Enlarged "Total workouts" / "Muscles trained" circles: no chevron — the
    weekly goal / sets targets open from the ⚙ button at the bottom instead
    (_homeStatsZoom). Home's own carousel keeps its chevrons. */
@@ -1385,7 +1386,6 @@ body.ex-tab-detail-open #ex-float-bar{display:none !important;}
 .hs-row .hs-prs-summary{display:flex!important;}
 .hs-row[data-kind="prs"] .hs-prs,
 .hs-row[data-kind="prs"] .hs-sets-chev{display:none!important;}
-.hs-row .today-progress-count{font-family:'Bebas Neue'!important;font-size:120px!important;font-weight:400!important;line-height:1!important;color:var(--text)!important;}
 </style>
 <script src="config.js"></script>
 <!-- Body-part + PR colours (BP_COLORS) — edit colors.js to change them app-wide. -->
@@ -37863,6 +37863,8 @@ function _hsFmtKg(v) { return v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, 
 // Full number + thousands separator ("11,700") for values followed by "kg" —
 // "11.7k kg" read as a double K. _hsFmtKg stays for the unit-less column tops.
 function _hsFmtKgFull(v) { return Math.round(v).toLocaleString('en-US'); }
+// "2:36" (h:mm) — Time trained's total in the row and card, like its picture.
+function _hsFmtClock(m) { m = Math.max(0, Math.round(m) || 0); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }
 function _hsFmtDuration(m) { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`; }
 // Week starts (local midnight Sunday), oldest first, ending with this week.
 function _hsWeeksBack(n) {
@@ -37879,6 +37881,50 @@ function _hsVolumeData() {
   const cur = vols[7], prev = vols[6];
   return { weeks, vols, cur, prev, pct: prev > 0 ? Math.round((cur - prev) / prev * 100) : null };
 }
+// New records per week (MAX + BEST SET + VOL), for any past week — same
+// "was it a record at the time" pass as this week's count on Home
+// (_buildTodayWeekPRStars → _computeBodyPartExPRs), so history and the
+// current number follow one rule. 3 history passes per week with workouts:
+// called only when Progress opens (last week) / the records view enlarges.
+function _hsPRAllWorkouts() {
+  return workouts.filter(w => !w._draft && !w._template).slice().sort((a, b) => a.date - b.date);
+}
+function _hsPRCountForWeek(ws, allW) {
+  const we = new Date(ws); we.setDate(ws.getDate() + 7);
+  const base = allW.filter(w => { const d = new Date(w.date); return d >= ws && d < we; });
+  if (!base.length) return 0;
+  return ['max', '1rm', 'vol'].reduce((a, m) => a + Object.values(_computeBodyPartExPRs(allW, base, m)).reduce((x, e) => x + e.count, 0), 0);
+}
+function _hsPRHistory(n) {
+  const weeks = _hsWeeksBack(n), allW = _hsPRAllWorkouts();
+  return { weeks, counts: weeks.map(ws => _hsPRCountForWeek(ws, allW)) };
+}
+function _hsPRLastWeekCount() {
+  const ws = _hsWeekStartOf(new Date()); ws.setDate(ws.getDate() - 7);
+  return _hsPRCountForWeek(ws, _hsPRAllWorkouts());
+}
+// "↑ 2 vs last week": a count difference, not a % (0 → 1 would be ∞%). Up =
+// green; down / same = grey, not red — records get rarer as you get stronger.
+function _hsPRDeltaHtml(cur, prev) {
+  if (!cur && !prev) return '';
+  if (cur === prev) return `<span style="font-weight:800;">Same</span> as last week`;
+  const up = cur > prev;
+  return `<span style="color:${up ? '#4caf50' : 'var(--g88)'};font-weight:800;">${up ? '↑' : '↓'} ${Math.abs(cur - prev)}</span> vs last week`;
+}
+// Enlarged New records view: the last 8 weeks' totals as columns (this week
+// in --accent), Sunday dates + month brackets underneath, like Volume per week.
+function _hsPRHistoryHtml() {
+  const H = _hsPRHistory(8);
+  const items = H.weeks.map((ws, i) => {
+    const cur = i === H.weeks.length - 1, v = H.counts[i];
+    return { v, top: v ? String(v) : '', bottom: String(ws.getDate()),
+      color: cur ? 'var(--accent)' : 'var(--g55)', topColor: cur ? 'var(--accent)' : '', bottomColor: cur ? 'var(--accent)' : '' };
+  });
+  return `<div class="hs-pr-history" style="width:100%;max-width:340px;margin-top:8px;">
+      ${_hsCardCols(items, 44)}
+      ${_hsMonthGroupsHtml(H.weeks, 6, 0)}
+    </div>`;
+}
 function _hsDeltaHtml(pct) {
   if (pct == null) return '';
   const col = pct > 0 ? '#4caf50' : pct < 0 ? '#ff4444' : 'var(--g88)';
@@ -37888,15 +37934,19 @@ function _hsDeltaHtml(pct) {
 // workouts without a duration (older / imported) are counted in `missing`.
 function _hsTimeData() {
   const ws = _hsWeekStartOf(new Date()), we = new Date(ws); we.setDate(ws.getDate() + 7);
+  const pws = new Date(ws); pws.setDate(ws.getDate() - 7); // last week, for "vs last week"
   const days = [0, 0, 0, 0, 0, 0, 0];
-  let total = 0, n = 0, missing = 0;
+  let total = 0, n = 0, missing = 0, prev = 0;
   _hsRealWorkouts().forEach(w => {
     const d = new Date(w.date);
-    if (d < ws || d >= we) return;
     const m = parseInt(w.durationMins) || 0;
+    if (d >= pws && d < ws) { prev += m; return; }
+    if (d < ws || d >= we) return;
     if (m > 0) { days[d.getDay()] += m; total += m; n++; } else missing++;
   });
-  return { days, total, avg: n ? Math.round(total / n) : 0, n, missing, today: new Date().getDay() };
+  // Same rule as Volume (_hsVolumeData): % vs last week, none when last week was 0.
+  const pct = prev > 0 ? Math.round((total - prev) / prev * 100) : null;
+  return { days, total, prev, pct, avg: n ? Math.round(total / n) : 0, n, missing, today: new Date().getDay() };
 }
 // Streak = consecutive weeks reaching the weekly workout target (target 0 /
 // none → any workout counts), up to last week, + this week once it's reached
@@ -37949,9 +37999,15 @@ function _hsRowContent(kind) {
   if (kind === 'time') {
     const T = _hsTimeData();
     return {
-      value: _hsFmtDuration(T.total),
-      sub: T.missing ? `${T.missing} workout${T.missing === 1 ? '' : 's'} without time` : '',
-      inner: `<div style="font-family:'Bebas Neue';font-size:116px;line-height:1;letter-spacing:2px;color:var(--text);transform:translateY(8px);">${Math.floor(T.total / 60)}:${String(T.total % 60).padStart(2, '0')}</div>`,
+      value: _hsFmtClock(T.total),
+      // "↑ 12% vs last week", like Volume (the "without time" note stays in the card).
+      sub: _hsDeltaHtml(T.pct),
+      // Picture: a stopwatch (the total is already the row's value) — accent
+      // once there's timed training this week, grey at 0, like the streak flame.
+      inner: `<svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;stroke:${T.total ? 'var(--accent)' : 'var(--g55)'};transform:translateY(6px);">
+          <circle cx="12" cy="13.5" r="7.5"/><line x1="12" y1="13.5" x2="12" y2="9.5"/><line x1="12" y1="13.5" x2="14.6" y2="15"/>
+          <line x1="10" y1="2.5" x2="14" y2="2.5"/><line x1="12" y1="2.5" x2="12" y2="6"/><line x1="18.2" y1="6.8" x2="19.6" y2="5.4"/>
+        </svg>`,
     };
   }
   if (kind === 'streak') {
@@ -37960,12 +38016,10 @@ function _hsRowContent(kind) {
     return {
       value: _hsWeeks(S.streak),
       sub: S.target && !S.curHit ? `this week: ${S.curCount} of ${S.target}` : '',
-      // Flame left of the number, like the full WEEKLY STREAK card; drawn
-      // larger here (88px beside the 120px number) to read at thumbnail size.
-      inner: `<div style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;">
-          <svg width="88" height="88" viewBox="0 0 24 24" style="fill:${col};flex-shrink:0;"><path d="${HS_FLAME_PATH}"/></svg>
-          <span style="font-family:'Bebas Neue';font-size:120px;line-height:1;color:var(--text);">${S.streak}</span>
-        </div>`,
+      // Picture: the flame alone (the streak is the row's value), the same size
+      // as New records' pentagon / Time's stopwatch — the flame spans 20 of 24
+      // units, like the pentagon → the same 140px box (~116px tall).
+      inner: `<svg width="140" height="140" viewBox="0 0 24 24" style="display:block;fill:${col};"><path d="${HS_FLAME_PATH}"/></svg>`,
     };
   }
   return null;
@@ -38038,7 +38092,8 @@ function _hsCardHtml(kind) {
       bottomColor: i === T.today ? 'var(--text)' : '' }));
     const foot = T.n ? `avg ${T.avg} min per workout` : 'No timed workouts this week yet';
     return `${HS_CARD_TITLE('TIME THIS WEEK')}
-      <div style="text-align:center;font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);line-height:1.1;margin-bottom:14px;">${_hsFmtDuration(T.total)}</div>
+      <div style="text-align:center;font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);line-height:1.1;">${_hsFmtClock(T.total)}</div>
+      <div style="text-align:center;font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);min-height:18px;margin:4px 0 14px;">${_hsDeltaHtml(T.pct)}</div>
       ${_hsCardCols(items, 110)}
       <div style="text-align:center;font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);margin-top:14px;">${foot}</div>
       ${T.missing ? `<div style="text-align:center;font-family:'DM Sans';font-size:12px;font-weight:600;color:var(--g66);margin-top:4px;">${T.missing} workout${T.missing === 1 ? '' : 's'} without time</div>` : ''}`;
@@ -38197,7 +38252,7 @@ function openHomeStats() {
     { title: 'Muscles trained this week', value: (() => { const n = _homeStatsMuscleGroups().filter(x => x.sets > 0).length; return `${n} muscle group${n === 1 ? '' : 's'}`; })(), thumb: _homeStatsThumb(false, 0, ''), kind: 'sets' },
     { title: 'Volume this week', kind: 'vol' },
     { title: 'Time trained this week', kind: 'time' },
-    { title: 'New records this week', value: `${prTotal}`, thumb: _homeStatsThumb(false, 0, ''), kind: 'prs' },
+    { title: 'New records this week', value: `${prTotal}`, sub: _hsPRDeltaHtml(prTotal, _hsPRLastWeekCount()), thumb: _homeStatsThumb(false, 0, ''), kind: 'prs' },
     { title: 'Weekly streak', kind: 'streak' },
     { title: 'Total workouts this month', value: `${c.month}`, thumb: _homeStatsThumb(false, 0, ''), kind: 'month' },
   ];
@@ -38242,15 +38297,17 @@ function openHomeStats() {
   // + the same chevron the carousel's New records page now has (it sits
   // outside #today-pr-stars there, so it's added here — as for Sets).
   if (pr) { pr.classList.add('hs-prs'); inner('prs').appendChild(pr); inner('prs').insertAdjacentHTML('beforeend', HS_SETS_CHEV); }
-  // Small picture: ONE pentagon (the records' shape) with the week's total —
-  // the three pentagons' counts/labels are unreadable at 76px. Accent outline,
-  // grey at 0 (like the streak's grey flame); number styled like the streak's.
+  // Small picture: ONE pentagon (the records' shape), no number (the total is
+  // the row's value) — the three pentagons' counts/labels are unreadable at
+  // 76px. Thick accent outline, grey at 0 (like the streak's grey flame).
   // Shown only inside the row (CSS .hs-row .hs-prs-summary) — the enlarged
   // view, a copy outside the row, keeps all three pentagons.
   inner('prs').insertAdjacentHTML('beforeend', `<div class="hs-prs-summary" style="position:absolute;inset:0;align-items:center;justify-content:center;">
-      <div style="position:relative;width:190px;height:190px;display:flex;align-items:center;justify-content:center;">
-        <svg width="190" height="190" viewBox="0 0 24 24" style="position:absolute;inset:0;overflow:visible;fill:none;stroke:${prTotal ? 'var(--accent)' : 'var(--g55)'};"><path d="${_PR_SATIN_PATH}" stroke-width="1"/></svg>
-        <span style="position:relative;font-family:'Bebas Neue';font-size:120px;line-height:1;color:var(--text);transform:translateY(8px);">${prTotal}</span>
+      <!-- Same size as Time trained's stopwatch: ~116px tall in the 300px
+           picture (pentagon spans 20 of 24 units → 140px box), and the same
+           on-screen line weight (stopwatch 1.8 @150px ≈ 1.9 @140px). -->
+      <div style="position:relative;width:140px;height:140px;display:flex;align-items:center;justify-content:center;">
+        <svg width="140" height="140" viewBox="0 0 24 24" style="position:absolute;inset:0;overflow:visible;fill:none;stroke:${prTotal ? 'var(--accent)' : 'var(--g55)'};"><path d="${_PR_SATIN_PATH}" stroke-width="1.9"/></svg>
       </div>
     </div>`);
   _homeStatsResetAnim(ov);
@@ -38499,12 +38556,15 @@ function _homeStatsZoom(row) {
   label.innerHTML = `<span style="font-family:'DM Sans';font-size:18px;font-weight:700;color:#fff;">${row.querySelector('.hs-title')?.textContent || ''}</span>
     ${row.dataset.kind === 'week' || row.dataset.kind === 'sets' ? '' : `<span style="font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);">${row.querySelector('.hs-value')?.textContent || ''}</span>`}
     ${row.dataset.kind === 'sets' ? _hsMuscleGroupsHtml() : ''}
-    ${row.dataset.kind === 'week' ? _hsWeekDaysHtml() : ''}`;
+    ${row.dataset.kind === 'week' ? _hsWeekDaysHtml() : ''}
+    ${row.dataset.kind === 'prs' ? `<span style="font-family:'DM Sans';font-size:13px;font-weight:600;color:var(--g88);">${row.querySelector('.hs-sub')?.innerHTML || ''}</span>${_hsPRHistoryHtml()}` : ''}`;
   // Muscles trained: the column chart under the label needs ~120px more, so
   // the circle and label sit higher (80px; Total workouts 20px).
   // Both sit a little higher again to leave room for the ⚙ button at the
   // bottom (sized for a 667px-tall iPhone SE).
-  if (row.dataset.kind === 'sets') {
+  // New records: + the "vs last week" line and the 8-week chart → as high as
+  // Muscles trained.
+  if (row.dataset.kind === 'sets' || row.dataset.kind === 'prs') {
     big.style.marginTop = '-260px';
     label.style.top = 'calc(50% + 56px)';
   } else if (row.dataset.kind === 'week') {
@@ -38529,7 +38589,7 @@ function _homeStatsZoom(row) {
     label.style.opacity = '1'; label.style.transform = 'none';
     if (gearBtn) { gearBtn.style.opacity = '1'; gearBtn.style.transform = 'translate(-50%,0)'; }
     clearTimeout(window._homeStatsZoomT);
-    window._homeStatsZoomT = setTimeout(() => { _homeStatsPlayAnim(big); _hsMuscleGroupsGrow(label); }, TODAY_CAROUSEL_COLOR_DELAY);
+    window._homeStatsZoomT = setTimeout(() => { _homeStatsPlayAnim(big); _hsMuscleGroupsGrow(label); _hsCardGrow(label); }, TODAY_CAROUSEL_COLOR_DELAY);
   });
 }
 // "Total workouts this week" enlarged view: SUN…SAT row under the title.
