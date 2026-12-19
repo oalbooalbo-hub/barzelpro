@@ -1373,6 +1373,18 @@ body.ex-tab-detail-open #ex-float-bar{display:none !important;}
 .hs-row .today-progress-center-outer{transform:none!important;}
 /* …and the count in the same style as the Weekly streak row's number
    (_hsRowContent 'streak': Bebas Neue 120px in the 300px picture). */
+/* Enlarged "Total workouts" / "Muscles trained" circles: no chevron — the
+   weekly goal / sets targets open from the ⚙ button at the bottom instead
+   (_homeStatsZoom). Home's own carousel keeps its chevrons. */
+.hs-zoom-circle[data-kind="week"] .today-progress-target-chev,
+.hs-zoom-circle[data-kind="sets"] .hs-sets-chev,
+.hs-zoom-circle[data-kind="prs"] .hs-sets-chev{display:none!important;}
+/* New records: the small row picture shows one total pentagon (.hs-prs-summary)
+   instead of the three pentagons + chevron; the enlarged copy shows the three. */
+.hs-prs-summary{display:none;}
+.hs-row .hs-prs-summary{display:flex!important;}
+.hs-row[data-kind="prs"] .hs-prs,
+.hs-row[data-kind="prs"] .hs-sets-chev{display:none!important;}
 .hs-row .today-progress-count{font-family:'Bebas Neue'!important;font-size:120px!important;font-weight:400!important;line-height:1!important;color:var(--text)!important;}
 </style>
 <script src="config.js"></script>
@@ -2144,7 +2156,7 @@ window._fbModuleReady = true;
                     <!-- Down-chevron (--accent) directly below "OUT OF n". Absolutely
                          positioned so it adds no height to the centered group, and it
                          lives inside this row, so it hides with it once the goal is met. -->
-                    <span id="today-progress-target" class="today-progress-target-row" style="position:relative;font-family:'DM Sans';font-size:18px;font-weight:500;color:var(--text-strong);letter-spacing:.3px;display:flex;align-items:center;justify-content:center;"><span id="today-progress-target-text">OUT OF 3</span><svg id="today-progress-target-chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;"><polyline points="6 9 12 15 18 9"/></svg></span>
+                    <span id="today-progress-target" class="today-progress-target-row" style="position:relative;font-family:'DM Sans';font-size:18px;font-weight:500;color:var(--text-strong);letter-spacing:.3px;display:flex;align-items:center;justify-content:center;"><span id="today-progress-target-text">OUT OF 3</span><svg id="today-progress-target-chev" class="today-progress-target-chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;"><polyline points="6 9 12 15 18 9"/></svg></span>
                   </div>
                 </div>
               </div>
@@ -5280,12 +5292,16 @@ function selectWeekStatusDay(idx) {
 }
 window.selectWeekStatusDay = selectWeekStatusDay;
 
-function openStrengthTargetSheet() {
+// opts.goalOnly (Home → Progress ⚙ Weekly goal): only MY WEEKLY TARGET — the
+// COMPLETED WORKOUTS section is hidden, that view shows the days itself.
+function openStrengthTargetSheet(opts) {
   const sheet = document.getElementById('strength-target-sheet');
   const overlay = document.getElementById('strength-target-overlay');
   if (!sheet) return;
   const val = document.getElementById('strength-target-val');
   if (val) val.textContent = workoutWeekTarget > 0 ? workoutWeekTarget : '–';
+  const statusSec = document.getElementById('week-status-section');
+  if (statusSec) statusSec.style.display = opts && opts.goalOnly ? 'none' : '';
   renderWeekStatus();
   overlay.style.display = 'block';
   sheet.style.display = 'block';
@@ -32596,6 +32612,9 @@ function deleteCoachWorkout(id) {
 <div id="strength-target-overlay" onclick="closeStrengthTargetSheet()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:8999;"></div>
 <div id="strength-target-sheet" style="display:none;position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;z-index:9000;background:var(--g1a);border-top:1px solid var(--g2a);border-radius:20px 20px 0 0;padding:12px 20px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;">
   <div style="width:36px;height:4px;border-radius:2px;background:var(--g44);margin:0 auto 18px;"></div>
+  <!-- COMPLETED WORKOUTS section — hidden when opened from Home → Progress's
+       ⚙ Weekly goal button (that view already shows the week's days). -->
+  <div id="week-status-section">
   <div id="week-status-completed-count" style="font-family:'DM Sans';font-size:54px;font-weight:800;color:var(--text);text-align:center;line-height:1;margin-bottom:10px;"></div>
   <div style="font-family:'DM Sans';font-size:18px;font-weight:800;color:var(--text);text-align:center;margin-bottom:10px;letter-spacing:.3px;">COMPLETED WORKOUTS</div>
   <div style="border-top:1px solid var(--g44);margin-bottom:30px;"></div>
@@ -32603,6 +32622,7 @@ function deleteCoachWorkout(id) {
   <div id="week-status-detail" style="text-align:center;font-family:'DM Sans';font-size:20px;font-weight:600;color:var(--muted);min-height:18px;margin-bottom:20px;"></div>
   <div id="week-status-days" style="display:flex;justify-content:space-between;gap:2px;padding-bottom:30px;"></div>
   <div style="border-top:1px solid var(--g44);padding-bottom:30px;"></div>
+  </div>
   <div style="font-family:'DM Sans';font-size:18px;font-weight:800;color:var(--text);text-align:center;margin-bottom:18px;letter-spacing:.3px;">MY WEEKLY TARGET</div>
   <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:28px;">
     <div style="display:flex;align-items:center;justify-content:center;gap:0;">
@@ -37799,11 +37819,19 @@ function _hsMuscleGroupsHtml() {
   const names = groups.map(g =>
     // Short names, same as the Exercises tab's muscle pills (Shldr, Abs…).
     `<span style="flex:1;min-width:0;text-align:center;font-family:'DM Sans';font-size:11px;font-weight:700;white-space:nowrap;color:${g.pct <= 0 ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.75)'};">${_EX_MUSCLE_LABELS[g.part] || g.part}</span>`).join('');
+  // ✓ under each group that reached 100% of its weekly target, in the group's
+  // colour (bars stop at full height, so 100% and 180% look the same without
+  // it). Other groups keep the row's space so names don't shift.
+  const checks = groups.map(g => {
+    const col = W2_MUSCLE_COLORS[g.part] || 'var(--accent)';
+    return `<span style="flex:1;min-width:0;display:flex;justify-content:center;height:14px;">${g.pct >= 100 ? `<svg width="13" height="13" viewBox="0 0 12 12" fill="none" style="display:block;"><path d="M2 6.2l2.6 2.6L10 3.4" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}</span>`;
+  }).join('');
   return `<div class="hs-mg-chart" style="width:100%;max-width:340px;margin-top:8px;">
       <div style="position:relative;height:${TOP + BAR_H}px;display:flex;align-items:flex-end;gap:8px;">
         ${cols}
       </div>
       <div style="display:flex;gap:8px;margin-top:5px;">${names}</div>
+      <div style="display:flex;gap:8px;margin-top:3px;">${checks}</div>
     </div>`;
 }
 function _hsMuscleGroupsGrow(root) {
@@ -37932,10 +37960,10 @@ function _hsRowContent(kind) {
     return {
       value: _hsWeeks(S.streak),
       sub: S.target && !S.curHit ? `this week: ${S.curCount} of ${S.target}` : '',
-      // Flame left of the number, like the full WEEKLY STREAK card (34px flame
-      // : 64px number there → same ratio here at 120px, gap scaled too).
-      inner: `<div style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:11px;">
-          <svg width="64" height="64" viewBox="0 0 24 24" style="fill:${col};flex-shrink:0;"><path d="${HS_FLAME_PATH}"/></svg>
+      // Flame left of the number, like the full WEEKLY STREAK card; drawn
+      // larger here (88px beside the 120px number) to read at thumbnail size.
+      inner: `<div style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;">
+          <svg width="88" height="88" viewBox="0 0 24 24" style="fill:${col};flex-shrink:0;"><path d="${HS_FLAME_PATH}"/></svg>
           <span style="font-family:'Bebas Neue';font-size:120px;line-height:1;color:var(--text);">${S.streak}</span>
         </div>`,
     };
@@ -38005,8 +38033,8 @@ function _hsCardHtml(kind) {
   }
   if (kind === 'time') {
     const T = _hsTimeData();
-    const L = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    const items = T.days.map((m, i) => ({ v: m, top: m ? String(m) : '', bottom: L[i], color: 'var(--accent)',
+    // SUN…SAT, same names as Total workouts' day row (HS_DAY_NAMES).
+    const items = T.days.map((m, i) => ({ v: m, top: m ? String(m) : '', bottom: HS_DAY_NAMES[i], color: 'var(--accent)',
       bottomColor: i === T.today ? 'var(--text)' : '' }));
     const foot = T.n ? `avg ${T.avg} min per workout` : 'No timed workouts this week yet';
     return `${HS_CARD_TITLE('TIME THIS WEEK')}
@@ -38085,7 +38113,7 @@ function _homeStatsClone(el) {
 // 'week' = ring-page centre (count / goal segments / OUT OF n + chevron),
 // 'sets' = the body heatmap + the same down-chevron the carousel's Sets page
 // draws (it sits outside #today-heatmap-mount there, so it's added here).
-const HS_SETS_CHEV = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent);position:absolute;bottom:29px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;"><polyline points="6 9 12 15 18 9"/></svg>`;
+const HS_SETS_CHEV = `<svg class="hs-sets-chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent);position:absolute;bottom:29px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;"><polyline points="6 9 12 15 18 9"/></svg>`;
 function _homeStatsFillInner(innerEl, kind) {
   if (!innerEl) return;
   if (kind === 'week') {
@@ -38214,6 +38242,17 @@ function openHomeStats() {
   // + the same chevron the carousel's New records page now has (it sits
   // outside #today-pr-stars there, so it's added here — as for Sets).
   if (pr) { pr.classList.add('hs-prs'); inner('prs').appendChild(pr); inner('prs').insertAdjacentHTML('beforeend', HS_SETS_CHEV); }
+  // Small picture: ONE pentagon (the records' shape) with the week's total —
+  // the three pentagons' counts/labels are unreadable at 76px. Accent outline,
+  // grey at 0 (like the streak's grey flame); number styled like the streak's.
+  // Shown only inside the row (CSS .hs-row .hs-prs-summary) — the enlarged
+  // view, a copy outside the row, keeps all three pentagons.
+  inner('prs').insertAdjacentHTML('beforeend', `<div class="hs-prs-summary" style="position:absolute;inset:0;align-items:center;justify-content:center;">
+      <div style="position:relative;width:190px;height:190px;display:flex;align-items:center;justify-content:center;">
+        <svg width="190" height="190" viewBox="0 0 24 24" style="position:absolute;inset:0;overflow:visible;fill:none;stroke:${prTotal ? 'var(--accent)' : 'var(--g55)'};"><path d="${_PR_SATIN_PATH}" stroke-width="1"/></svg>
+        <span style="position:relative;font-family:'Bebas Neue';font-size:120px;line-height:1;color:var(--text);transform:translateY(8px);">${prTotal}</span>
+      </div>
+    </div>`);
   _homeStatsResetAnim(ov);
   _homeStatsBindDrag(ov);
   document.body.appendChild(ov);
@@ -38304,6 +38343,73 @@ function _hsMonthlyYearStep(d) {
   requestAnimationFrame(_hsMonthlyGrow);
 }
 window._hsMonthlyYearStep = _hsMonthlyYearStep;
+// Ways to close an enlarged picture/card: the back arrow top-left, where the
+// Progress page's ✕ is (Android back also finds and taps it — see _findBack),
+// a tap on empty space, or a swipe down (_hsZoomBindDrag).
+function _hsZoomCloseBtn() {
+  const b = document.createElement('button');
+  b.className = 'hs-zoom-close';
+  b.setAttribute('aria-label', 'Close');
+  b.setAttribute('onclick', 'closeHomeStatsZoom()');
+  // Exactly where the Progress page's own ✕ is: 12px from the left, centred in
+  // its 56px title bar (44px button → 6px down), below the safe area — the
+  // layer covers the overlay from its very top, padding included.
+  b.style.cssText = 'position:absolute;top:calc(6px + env(safe-area-inset-top,0px));left:12px;z-index:2;width:44px;height:44px;background:transparent;border:none;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .15s;';
+  b.setAttribute('ontouchstart', "this.style.transform='scale(0.9)'");
+  b.setAttribute('ontouchend', "this.style.transform=''");
+  b.setAttribute('ontouchcancel', "this.style.transform=''");
+  // The app's back arrow (same icon as the New Workout / New Exercise back
+  // buttons): this goes back one level, to Progress — the ✕ there closes it all.
+  b.setAttribute('aria-label', 'Back');
+  b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><line x1="19" y1="12" x2="5" y2="12" stroke="#A0A0A0" stroke-width="2.5" stroke-linecap="round"/><polyline points="11,6 5,12 11,18" stroke="#A0A0A0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return b;
+}
+// Swipe down on an enlarged picture/card: its content follows the finger
+// (CSS `translate`, so the zoom animations' `transform` is untouched); released
+// past 100px or on a quick flick → close, otherwise springs back.
+function _hsZoomBindDrag(layer) {
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, live = false, armed = false;
+  const parts = () => [...layer.children].filter(c => !c.classList.contains('hs-zoom-close'));
+  // anim: add a translate transition (once) next to the part's own ones;
+  // dragging: take it out again so the content tracks the finger exactly.
+  const setY = (y, anim) => parts().forEach(c => {
+    const tr = (c.style.transition || '').replace(/,?\s*translate [^,]*/g, '').replace(/^\s*,\s*/, '');
+    c.style.transition = anim ? (tr ? tr + ',' : '') + 'translate .25s cubic-bezier(.2,.8,.3,1)' : tr;
+    c.style.translate = y ? `0 ${y}px` : '';
+  });
+  layer.addEventListener('touchstart', e => {
+    live = false; armed = false; dy = 0;
+    if (e.touches.length !== 1 || layer._closing) return;
+    armed = true;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = performance.now();
+  }, { passive: true });
+  layer.addEventListener('touchmove', e => {
+    if (!armed) return;
+    const t = e.touches[0];
+    const d = t.clientY - y0, dx = Math.abs(t.clientX - x0);
+    if (!live) {
+      if (d < -6 || (dx > 8 && dx > Math.abs(d))) { armed = false; return; } // up / sideways
+      if (d < 8) return;
+      live = true;
+    }
+    e.preventDefault();
+    dy = Math.max(0, d);
+    setY(dy, false);
+  }, { passive: false });
+  const end = () => {
+    if (!armed) return;
+    armed = false;
+    if (!live) return;
+    live = false;
+    const v = dy / Math.max(1, performance.now() - t0); // px/ms
+    // Close first (it sets its own shrink transitions), then glide back to
+    // place alongside them — or just spring back.
+    if (dy > 100 || (v > 0.5 && dy > 30)) closeHomeStatsZoom();
+    setY(0, true);
+  };
+  layer.addEventListener('touchend', end);
+  layer.addEventListener('touchcancel', end);
+}
 function _homeStatsZoom(row) {
   const ov = document.getElementById('home-stats-overlay');
   if (!ov || !row || ov.querySelector('.hs-zoom')) return;
@@ -38313,6 +38419,8 @@ function _homeStatsZoom(row) {
   layer.className = 'hs-zoom';
   layer.setAttribute('onclick', 'closeHomeStatsZoom()');
   layer.style.cssText = 'position:absolute;inset:0;z-index:5;background:#000;opacity:0;transition:opacity .3s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;';
+  layer.appendChild(_hsZoomCloseBtn());
+  _hsZoomBindDrag(layer);
   if (HS_CARD_KINDS.includes(row.dataset.kind)) {
     const _isMonth = row.dataset.kind === 'month';
     // The chart card, centred; taps inside it don't close (year arrows).
@@ -38360,8 +38468,26 @@ function _homeStatsZoom(row) {
   // The box is a 300px square but the circle is round: a tap in its corners
   // (outside the ring) is "outside the circle" → let it reach the layer, which
   // only shrinks the circle back (no sheet).
+  big.dataset.kind = row.dataset.kind;
   const _sheetFn = HS_ZOOM_SHEET[row.dataset.kind];
-  if (_sheetFn) {
+  // Total workouts / Muscles trained / New records: the sheet opens only from
+  // a labelled button at the bottom (the circle's chevron is hidden, a circle
+  // tap does nothing) — ⚙ for the two settings sheets, ⓘ for the records info.
+  const _gearLabel = { week: 'Weekly goal', sets: 'Weekly sets targets', prs: 'About records' }[row.dataset.kind];
+  const _btnIcon = row.dataset.kind === 'prs'
+    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="16.5"/><line x1="12" y1="7.5" x2="12.01" y2="7.5"/></svg>'
+    : null;
+  let gearBtn = null;
+  if (_sheetFn && _gearLabel) {
+    big.setAttribute('onclick', 'if(_hsZoomTapOutsideCircle(event,this))return;event.stopPropagation();');
+    gearBtn = document.createElement('button');
+    gearBtn.className = 'hs-zoom-settings';
+    // Weekly goal: the sheet without its COMPLETED WORKOUTS section.
+    const _gearFn = row.dataset.kind === 'week' ? 'openStrengthTargetSheet({goalOnly:true})' : _sheetFn;
+    gearBtn.setAttribute('onclick', `event.stopPropagation();${_gearFn}`);
+    gearBtn.style.cssText = "position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,12px);display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:transparent;border:1.5px solid var(--accent);border-radius:999px;color:var(--accent);font-family:'DM Sans';font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer;opacity:0;transition:opacity .3s ease,transform .3s ease;-webkit-tap-highlight-color:transparent;";
+    gearBtn.innerHTML = _btnIcon ? `${_btnIcon}<span>${_gearLabel}</span>` : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>${_gearLabel}</span>`;
+  } else if (_sheetFn) {
     big.setAttribute('onclick', `if(_hsZoomTapOutsideCircle(event,this))return;event.stopPropagation();${_sheetFn}`);
     big.style.cursor = 'pointer';
   }
@@ -38371,16 +38497,23 @@ function _homeStatsZoom(row) {
   // Total workouts this week: no value line — the big ring already shows the
   // count and "OUT OF n".
   label.innerHTML = `<span style="font-family:'DM Sans';font-size:18px;font-weight:700;color:#fff;">${row.querySelector('.hs-title')?.textContent || ''}</span>
-    ${row.dataset.kind === 'week' ? '' : `<span style="font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);">${row.querySelector('.hs-value')?.textContent || ''}</span>`}
-    ${row.dataset.kind === 'sets' ? _hsMuscleGroupsHtml() : ''}`;
+    ${row.dataset.kind === 'week' || row.dataset.kind === 'sets' ? '' : `<span style="font-family:'DM Sans';font-size:28px;font-weight:800;color:var(--accent);">${row.querySelector('.hs-value')?.textContent || ''}</span>`}
+    ${row.dataset.kind === 'sets' ? _hsMuscleGroupsHtml() : ''}
+    ${row.dataset.kind === 'week' ? _hsWeekDaysHtml() : ''}`;
   // Muscles trained: the column chart under the label needs ~120px more, so
-  // the circle and label sit 50px higher (fits a 667px-tall iPhone SE too).
+  // the circle and label sit higher (80px; Total workouts 20px).
+  // Both sit a little higher again to leave room for the ⚙ button at the
+  // bottom (sized for a 667px-tall iPhone SE).
   if (row.dataset.kind === 'sets') {
-    big.style.marginTop = '-230px';
-    label.style.top = 'calc(50% + 86px)';
+    big.style.marginTop = '-260px';
+    label.style.top = 'calc(50% + 56px)';
+  } else if (row.dataset.kind === 'week') {
+    big.style.marginTop = '-200px';
+    label.style.top = 'calc(50% + 116px)';
   }
   layer.appendChild(big);
   layer.appendChild(label);
+  if (gearBtn) layer.appendChild(gearBtn);
   ov.appendChild(layer);
   _homeStatsResetAnim(big);
   // Start exactly over the row's small circle, then grow to the centre.
@@ -38394,10 +38527,70 @@ function _homeStatsZoom(row) {
     big.style.transform = 'none';
     layer.style.opacity = '1';
     label.style.opacity = '1'; label.style.transform = 'none';
+    if (gearBtn) { gearBtn.style.opacity = '1'; gearBtn.style.transform = 'translate(-50%,0)'; }
     clearTimeout(window._homeStatsZoomT);
     window._homeStatsZoomT = setTimeout(() => { _homeStatsPlayAnim(big); _hsMuscleGroupsGrow(label); }, TODAY_CAROUSEL_COLOR_DELAY);
   });
 }
+// "Total workouts this week" enlarged view: SUN…SAT row under the title.
+// Workout day = filled accent circle; today = accent day name; future = dimmed.
+// Tapping a workout day shows that day's workout name above the row. Same
+// workouts/week (Sunday start) as
+// _homeStatsCounts. Opens on today if it has a workout, else the latest
+// workout day of the week.
+const HS_DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+function _hsEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function _hsWeekDaysData() {
+  const now = new Date();
+  const ws = _hsWeekStartOf(now);
+  const todayIdx = now.getDay();
+  const real = _hsRealWorkouts();
+  return HS_DAY_NAMES.map((name, i) => {
+    const d = new Date(ws); d.setDate(ws.getDate() + i);
+    const ds = real.filter(w => { const wd = new Date(w.date); return wd.getFullYear() === d.getFullYear() && wd.getMonth() === d.getMonth() && wd.getDate() === d.getDate(); })
+      .sort((a, b) => new Date(a.date) - new Date(b.date));
+    return { name, date: d.getDate(), today: i === todayIdx, future: i > todayIdx, workouts: ds };
+  });
+}
+function _hsWeekDaysHtml() {
+  const days = _hsWeekDaysData();
+  window._hsWeekDays = days;
+  let sel = days.findIndex(d => d.today && d.workouts.length);
+  if (sel < 0) for (let i = days.length - 1; i >= 0; i--) if (days[i].workouts.length) { sel = i; break; }
+  const cells = days.map((d, i) => {
+    const has = d.workouts.length > 0;
+    return `<div class="hs-wday" data-i="${i}" onclick="event.stopPropagation();_hsWeekDaySelect(${i})" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:${has ? 'pointer' : 'default'};opacity:${d.future ? '.35' : '1'};-webkit-tap-highlight-color:transparent;">
+        <span style="font-family:'DM Sans';font-size:11px;font-weight:700;letter-spacing:.3px;color:${d.today ? 'var(--accent)' : 'rgba(255,255,255,.6)'};">${d.name}</span>
+        <span style="width:34px;height:34px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:'DM Sans';font-size:15px;font-weight:700;${has ? 'background:var(--accent);color:var(--g00);' : 'border:1.5px solid rgba(255,255,255,.18);color:rgba(255,255,255,.75);'}">${d.date}</span>
+        <span class="hs-wday-sel" style="width:16px;height:2px;border-radius:1px;background:${i === sel ? '#fff' : 'transparent'};"></span>
+      </div>`;
+  }).join('');
+  // The selected day's workout name sits ABOVE the day row (its line keeps its
+  // height when empty, so the row doesn't jump when switching days).
+  return `<div class="hs-week-days" style="width:100%;max-width:360px;pointer-events:auto;">
+      <div class="hs-wday-name" style="min-height:20px;margin-top:4px;font-family:'DM Sans';font-size:15px;font-weight:700;color:var(--accent);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_hsWeekDayNameText(sel)}</div>
+      <div style="display:flex;gap:2px;margin-top:6px;">${cells}</div>
+    </div>`;
+}
+// Workout name(s) for day i — two workouts that day → "Push · Pull".
+function _hsWeekDayNameText(i) {
+  const d = (window._hsWeekDays || [])[i];
+  if (!d || !d.workouts.length) return '';
+  return d.workouts.map(w => _hsEsc(w.name || 'Workout')).join(' · ');
+}
+function _hsWeekDaySelect(i) {
+  const d = (window._hsWeekDays || [])[i];
+  if (!d || !d.workouts.length) return; // no workout that day → nothing to show
+  const root = document.querySelector('#home-stats-overlay .hs-week-days');
+  if (!root) return;
+  root.querySelectorAll('.hs-wday').forEach(c => {
+    const bar = c.querySelector('.hs-wday-sel');
+    if (bar) bar.style.background = +c.dataset.i === i ? '#fff' : 'transparent';
+  });
+  const nameEl = root.querySelector('.hs-wday-name');
+  if (nameEl) nameEl.innerHTML = _hsWeekDayNameText(i);
+}
+window._hsWeekDaySelect = _hsWeekDaySelect;
 // True when a tap on the enlarged circle's 300px box lands outside the drawn
 // circle (ring outer edge: r 133.5 + half the 5px stroke = 136px of 300).
 // Measured on screen, so it's right at any scale.
