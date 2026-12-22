@@ -1386,6 +1386,13 @@ body.ex-tab-detail-open #ex-float-bar{display:none !important;}
 .hs-row .hs-prs-summary{display:flex!important;}
 .hs-row[data-kind="prs"] .hs-prs,
 .hs-row[data-kind="prs"] .hs-sets-chev{display:none!important;}
+/* Muscles trained: the small row picture shows the front body zoomed to chest
+   + upper abs (.hs-sets-summary) instead of the full map + chevron; the
+   enlarged copy shows the full map. */
+.hs-sets-summary{display:none!important;}
+.hs-row .hs-sets-summary{display:flex!important;}
+.hs-row[data-kind="sets"] .hs-heatmap:not(.hs-sets-summary),
+.hs-row[data-kind="sets"] .hs-sets-chev{display:none!important;}
 </style>
 <script src="config.js"></script>
 <!-- Body-part + PR colours (BP_COLORS) — edit colors.js to change them app-wide. -->
@@ -37993,7 +38000,15 @@ function _hsRowContent(kind) {
     return {
       value: `${_hsFmtKgFull(D.cur)} kg`,
       sub: _hsDeltaHtml(D.pct),
-      inner: `<div style="display:flex;align-items:flex-end;gap:26px;height:${H}px;transform:translateY(6px);">${bar(D.prev, 'var(--g55)')}${bar(D.cur, _hsVolColor())}</div>`,
+      // Picture: a weight plate with "KG" (the total is the row's value) — in
+      // the icon family: --accent, the plate spans 20 of 24 units like the
+      // pentagon → same 140px box / line weight. Rims draw themselves
+      // (.hs-draw), then "KG" pops in (.hs-pop).
+      inner: `<svg width="140" height="140" viewBox="0 0 24 24" fill="none" stroke-width="1.9" style="display:block;stroke:var(--accent);overflow:visible;">
+          <circle class="hs-draw" pathLength="1" stroke-dasharray="1" cx="12" cy="12" r="10"/>
+          <circle class="hs-draw" pathLength="1" stroke-dasharray="1" cx="12" cy="12" r="6.6" stroke-width="1.2"/>
+          <g class="hs-pop" style="transform-origin:12px 12px;"><text x="12" y="12" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent);stroke:none;font-family:'DM Sans',sans-serif;font-size:5.4px;font-weight:800;letter-spacing:.2px;">KG</text></g>
+        </svg>`,
     };
   }
   if (kind === 'time') {
@@ -38002,11 +38017,12 @@ function _hsRowContent(kind) {
       value: _hsFmtClock(T.total),
       // "↑ 12% vs last week", like Volume (the "without time" note stays in the card).
       sub: _hsDeltaHtml(T.pct),
-      // Picture: a stopwatch (the total is already the row's value) — accent
-      // once there's timed training this week, grey at 0, like the streak flame.
-      inner: `<svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;stroke:${T.total ? 'var(--accent)' : 'var(--g55)'};transform:translateY(6px);">
-          <circle cx="12" cy="13.5" r="7.5"/><line x1="12" y1="13.5" x2="12" y2="9.5"/><line x1="12" y1="13.5" x2="14.6" y2="15"/>
-          <line x1="10" y1="2.5" x2="14" y2="2.5"/><line x1="12" y1="2.5" x2="12" y2="6"/><line x1="18.2" y1="6.8" x2="19.6" y2="5.4"/>
+      // Picture: a stopwatch (the total is already the row's value), always
+      // --accent, like the streak flame and records pentagon.
+      inner: `<svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;stroke:var(--accent);transform:translateY(6px);">
+          <circle class="hs-draw" pathLength="1" stroke-dasharray="1" cx="12" cy="13.5" r="7.5"/>
+          <g class="hs-hand" style="transform-origin:12px 13.5px;"><line x1="12" y1="13.5" x2="12" y2="9.5"/><line x1="12" y1="13.5" x2="14.6" y2="15"/></g>
+          <line class="hs-draw" pathLength="1" stroke-dasharray="1" x1="10" y1="2.5" x2="14" y2="2.5"/><line class="hs-draw" pathLength="1" stroke-dasharray="1" x1="12" y1="2.5" x2="12" y2="6"/><line class="hs-draw" pathLength="1" stroke-dasharray="1" x1="18.2" y1="6.8" x2="19.6" y2="5.4"/>
         </svg>`,
     };
   }
@@ -38019,7 +38035,7 @@ function _hsRowContent(kind) {
       // Picture: the flame alone (the streak is the row's value), the same size
       // as New records' pentagon / Time's stopwatch — the flame spans 20 of 24
       // units, like the pentagon → the same 140px box (~116px tall).
-      inner: `<svg width="140" height="140" viewBox="0 0 24 24" style="display:block;fill:${col};"><path d="${HS_FLAME_PATH}"/></svg>`,
+      inner: `<svg class="hs-pop" width="140" height="140" viewBox="0 0 24 24" style="display:block;fill:var(--accent);transform-origin:50% 92%;"><path d="${HS_FLAME_PATH}"/></svg>`,
     };
   }
   return null;
@@ -38178,6 +38194,39 @@ function _homeStatsFillInner(innerEl, kind) {
     const hm = _homeStatsClone(document.getElementById('today-heatmap-mount'));
     if (hm) { hm.classList.add('hs-heatmap'); innerEl.appendChild(hm); }
     innerEl.insertAdjacentHTML('beforeend', HS_SETS_CHEV);
+    // Small row picture: the FRONT body only, zoomed to chest + upper abs (the
+    // full front/back map is unreadable at 76px). Its own copy of the heatmap,
+    // front <svg> alone with a cropped viewBox (chest/abs sit at x≈258–470,
+    // y≈318–535 of the front's -170 -160 820 1510 → a square crop on them).
+    // Shown only inside the row (CSS .hs-sets-summary); the enlarged
+    // copy keeps the full map. .hs-heatmap → same grey→colour animation;
+    // .heatmap-diagram → same light-mode body recolour.
+    const zm = _homeStatsClone(document.getElementById('today-heatmap-mount'));
+    const front = zm && [...zm.querySelectorAll('svg')].find(s => (s.getAttribute('viewBox') || '').trim().startsWith('-170'));
+    if (front) {
+      // 520-unit square centred on chest/abs (364, 426).
+      front.setAttribute('viewBox', '104 166 520 520');
+      front.style.cssText = 'display:block;width:262px;height:262px;';
+      const wrap = document.createElement('div');
+      wrap.className = 'hs-sets-summary hs-heatmap heatmap-diagram';
+      // Clipped to r=104 (of the 300px picture): a black band (the circle's
+      // own --circle-bg, r=131) separates the image from the accent ring.
+      wrap.style.cssText = 'position:absolute;inset:0;align-items:center;justify-content:center;clip-path:circle(104px at 150px 150px);-webkit-clip-path:circle(104px at 150px 150px);';
+      // An icon, not a heatmap: EVERY muscle fully --accent, whatever was
+      // trained (the muscle regions are the ones carrying a heat colour —
+      // data-heat-color, or an rgb() fill; the face/hands use hex greys and
+      // stay). They leave the generic heatmap reveal — .hs-acc-mus is
+      // reset/played by _homeStatsResetAnim/_homeStatsPlayAnim (a sweep from
+      // body grey to accent).
+      front.querySelectorAll('[data-heat-color], [fill^="rgb("]').forEach(el => {
+        el.removeAttribute('data-heat-color');
+        el.setAttribute('fill', 'rgb(56,56,56)');
+        el.classList.add('hs-acc-mus');
+        el.dataset.accOp = '1';
+      });
+      wrap.appendChild(front);
+      innerEl.appendChild(wrap);
+    }
   }
 }
 // Enlarged circle tap → the same sheet the Home carousel page opens (call
@@ -38307,7 +38356,7 @@ function openHomeStats() {
            picture (pentagon spans 20 of 24 units → 140px box), and the same
            on-screen line weight (stopwatch 1.8 @150px ≈ 1.9 @140px). -->
       <div style="position:relative;width:140px;height:140px;display:flex;align-items:center;justify-content:center;">
-        <svg width="140" height="140" viewBox="0 0 24 24" style="position:absolute;inset:0;overflow:visible;fill:none;stroke:${prTotal ? 'var(--accent)' : 'var(--g55)'};"><path d="${_PR_SATIN_PATH}" stroke-width="1.9"/></svg>
+        <svg width="140" height="140" viewBox="0 0 24 24" style="position:absolute;inset:0;overflow:visible;fill:none;stroke:var(--accent);"><path class="hs-draw" pathLength="1" stroke-dasharray="1" d="${_PR_SATIN_PATH}" stroke-width="1.9"/></svg>
       </div>
     </div>`);
   _homeStatsResetAnim(ov);
@@ -38331,6 +38380,17 @@ function _homeStatsResetAnim(root) {
   root.querySelectorAll('.hs-prs .today-pr-star-num').forEach(el => { el.style.transition = 'none'; el.style.color = 'var(--pr-unlit-num)'; });
   root.querySelectorAll('.hs-prs .today-pr-star-label').forEach(el => { el.style.transition = 'none'; el.style.color = 'var(--text-dim)'; });
   root.querySelectorAll('.hs-prs').forEach(m => _resetTodayPRSpread(m)); // MAX / VOL behind BEST SET
+  // Icon pictures (New records pentagon, Time stopwatch, Weekly streak flame):
+  // outlines undrawn (pathLength 1 → dash offset 1), stopwatch hand a turn
+  // back, flame shrunk to its base.
+  // Dash 1.05 (> the path's length 1) so the drawn outline overlaps where it
+  // starts — exactly 1 left a hairline gap at the seam (rounding). Offset
+  // 1.05 = fully hidden.
+  root.querySelectorAll('.hs-draw').forEach(p => { p.style.transition = 'none'; p.style.strokeDasharray = '1.05 1.05'; p.style.strokeDashoffset = '1.05'; });
+  root.querySelectorAll('.hs-hand').forEach(h => { h.style.transition = 'none'; h.style.transform = 'rotate(-360deg)'; });
+  root.querySelectorAll('.hs-pop').forEach(f => { f.style.transition = 'none'; f.style.transform = 'scale(.3)'; f.style.opacity = '0'; });
+  // Muscles trained small picture: trained muscles back to body grey.
+  root.querySelectorAll('.hs-acc-mus').forEach(el => { el.style.transition = 'none'; el.style.fill = ''; el.style.fillOpacity = ''; });
 }
 // Plays them: ring fills, heatmap colours fade in, pentagons light up.
 function _homeStatsPlayAnim(root) {
@@ -38338,6 +38398,19 @@ function _homeStatsPlayAnim(root) {
   root.querySelectorAll('.hs-mbar').forEach(b => { b.style.transition = 'height .5s ease'; b.style.height = b.dataset.h; });
   root.querySelectorAll('.hs-heatmap').forEach(m => _revealTodayHeatmapColors(m));
   root.querySelectorAll('.hs-prs').forEach(m => _animateTodayPRStars(m));
+  // Outlines draw themselves, the stopwatch hand sweeps one turn and settles,
+  // the flame grows up from its base with a small bounce.
+  root.querySelectorAll('.hs-draw').forEach(p => { p.style.transition = 'stroke-dashoffset .6s ease'; p.style.strokeDasharray = '1.05 1.05'; p.style.strokeDashoffset = '0'; });
+  root.querySelectorAll('.hs-hand').forEach(h => { h.style.transition = 'transform .7s cubic-bezier(.2,.8,.3,1)'; h.style.transform = 'rotate(0deg)'; });
+  root.querySelectorAll('.hs-pop').forEach(f => { f.style.transition = 'transform .5s cubic-bezier(.2,.8,.3,1.4),opacity .2s ease'; f.style.transform = 'scale(1)'; f.style.opacity = '1'; });
+  // Muscles trained small picture: trained muscles fill grey → accent one
+  // after another (50ms apart, capped so the sweep stays ~½s).
+  root.querySelectorAll('.hs-acc-mus').forEach((el, i) => {
+    const d = Math.min(i * 0.05, 0.5).toFixed(2);
+    el.style.transition = `fill .4s ease ${d}s,fill-opacity .4s ease ${d}s`;
+    el.style.fill = 'var(--accent)';
+    el.style.fillOpacity = el.dataset.accOp;
+  });
 }
 
 // Row tap → its circle grows from the row to the centre of the screen at the
